@@ -44,6 +44,11 @@ body{background:#2a2340;color:var(--ink);font-family:var(--f-body);font-size:15p
   box-shadow:inset -4px -4px 0 var(--paper-2), inset 4px 4px 0 rgba(255,255,255,.7)}
 .w-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--hc,var(--rose));border-bottom:3px solid var(--ink);padding:6px 8px 6px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
 .w.dragging .w-head{cursor:grabbing}
+/* Aksen teknik: skala ukur (seperti papan duga) di bawah judul widget; tidak untuk kertas sticky. */
+.w:not(.note):not(#w-done) .w-head{position:relative}
+.w:not(.note):not(#w-done) .w-head::after{content:'';position:absolute;left:12px;right:12px;bottom:-10px;height:5px;pointer-events:none;opacity:.3;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 30px) top left/100% 5px no-repeat,
+             repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 6px) top left/100% 3px no-repeat}
 .w-title{font-family:var(--f-display);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w-body{padding:12px 14px 14px}
 .grip{display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:-1px;background:
@@ -100,6 +105,11 @@ select{width:auto}
 .tag{font-family:var(--f-display);font-size:9px;padding:1px 4px;border:2px solid currentColor;white-space:nowrap;letter-spacing:.04em}
 .tag.libur{color:var(--red)} .tag.cuti{color:var(--cuti)} .tag.ev{color:#3f7fd1} .tag.ex{color:var(--muted)}
 .cal-next{margin-top:6px;font-size:13px;color:var(--muted)}
+.cal-item .ev-del{width:18px;height:18px;font-size:12px;margin-left:auto;align-self:center}
+.ev-form{display:flex;gap:4px;margin-top:6px}
+.ev-form input{font-size:14px;padding:3px 6px;min-width:0}
+.ev-form #ev-time{width:58px;flex:none}
+.ev-form .btn{padding:3px 8px 2px}
 
 /* Tugas */
 #w-tasks{--ww:330px;--hc:var(--mint)}
@@ -107,7 +117,8 @@ select{width:auto}
 .task-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .task{display:grid;grid-template-columns:1fr auto;grid-template-areas:"text del" "chip del";gap:6px 8px;align-items:center;background:#fff;border:2px solid var(--ink);padding:6px 6px 7px 8px}
 .task-text{grid-area:text;min-width:0;overflow-wrap:anywhere}
-.task .chip{grid-area:chip;justify-self:start}
+.task .chips{grid-area:chip;justify-self:start;display:flex;gap:4px}
+.chip.back{background:#fff;padding:4px 6px 3px}
 .task .ibtn{grid-area:del;align-self:start}
 .chip{font-family:var(--f-display);font-size:9px;letter-spacing:.03em;border:2px solid var(--ink);padding:4px 5px 3px;background:var(--paper-2);white-space:nowrap;box-shadow:0 2px 0 var(--ink)}
 .chip.todo{background:#fff}
@@ -221,7 +232,18 @@ body.stack .page.left{border-right:0;border-bottom:3px solid var(--ink)}
         </div>
         <div class="cal-grid" id="cal-grid"></div>
         <div class="cal-legend"><span><i style="background:rgba(214,64,63,.35)"></i>Libur nasional</span><span><i style="background:rgba(233,129,63,.35)"></i>Cuti bersama</span><span><i style="background:#3f7fd1;width:6px;height:6px;border:0"></i>Jadwal</span></div>
-        <div class="cal-info" id="cal-info"></div>
+        <div class="cal-info">
+          <div id="cal-info"></div>
+          <!-- Di luar #cal-info agar ketikan tidak hilang saat daftar jadwal digambar ulang. -->
+          <form class="ev-form" id="ev-form" autocomplete="off">
+            <label class="sr" for="ev-time">Jam (kosongkan untuk sehari)</label>
+            <input type="text" id="ev-time" placeholder="Jam" maxlength="5" inputmode="numeric">
+            <label class="sr" for="ev-title">Judul jadwal</label>
+            <input type="text" id="ev-title" placeholder="Tambah jadwal…" maxlength="120">
+            <button class="btn primary" type="submit">Tambah</button>
+          </form>
+          <div id="cal-upcoming"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -329,10 +351,9 @@ body.stack .page.left{border-right:0;border-bottom:3px solid var(--ink)}
       </form>
       <div class="status muted" id="gcal-status"></div>
       <div class="lbl" style="margin-top:12px">Uji tampilan jendela</div>
-      <div class="set-row"><label for="ov-phase">Waktu</label>
-        <select id="ov-phase"><option value="">Otomatis (jam)</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="sore">Sore</option><option value="malam">Malam</option></select></div>
-      <div class="set-row"><label for="ov-wx">Cuaca</label>
-        <select id="ov-wx"><option value="">Otomatis (asli)</option><option value="cerah">Cerah</option><option value="berawan">Berawan</option><option value="hujan">Hujan</option><option value="badai">Badai</option></select></div>
+      <!-- Tombol putar, bukan <select>: daftar pilihan bawaan tidak bisa terbuka di wallpaper Lively. -->
+      <div class="set-row"><label for="ov-phase">Waktu</label><button class="btn" type="button" id="ov-phase" title="Klik untuk ganti"></button></div>
+      <div class="set-row"><label for="ov-wx">Cuaca</label><button class="btn" type="button" id="ov-wx" title="Klik untuk ganti"></button></div>
       <div class="set-row" style="margin-top:12px"><button class="btn soft" id="btn-reset-pos">Atur ulang posisi widget</button></div>
       <details><summary class="lbl">Cadangan data</summary>
         <div class="set-row"><button class="btn" id="bk-copy">Buat cadangan</button><button class="btn soft" id="bk-restore">Pulihkan</button></div>
@@ -340,6 +361,7 @@ body.stack .page.left{border-right:0;border-bottom:3px solid var(--ink)}
         <textarea id="bk-text" rows="2" placeholder="Teks cadangan muncul di sini. Untuk memulihkan, tempel teks cadangan lalu klik Pulihkan." style="font-size:12px;overflow:auto"></textarea>
         <div class="status muted" id="bk-status"></div>
       </details>
+      <div class="status muted" id="persist-hint" hidden style="margin-top:8px">Agar isi tidak hilang saat Lively/PC dinyalakan ulang: Lively &gt; Settings &gt; Web browser &gt; nyalakan <b>Disk cache</b>.</div>
       <div class="status muted" style="margin-top:8px">Cuaca: Open-Meteo (gratis, tanpa API key).</div>
     </div>
   </div>
@@ -357,6 +379,17 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('pixeldesk:'+k); if(v!=null) return JSON.parse(v); }catch(e){ if(k in mem) return mem[k]; } return k in mem ? mem[k] : d; },
   set(k, v){ mem[k] = v; try{ localStorage.setItem('pixeldesk:'+k, JSON.stringify(v)); }catch(e){} }
 };
+// Dicek sebelum ada yang disimpan: apakah halaman ini dibuka dengan penyimpanan kosong?
+const FRESH_STORAGE = (() => { try{ return !Object.keys(localStorage).some(k => k.startsWith('pixeldesk:')); }catch(e){ return false; } })();
+// Lively (mode input Keyboard) mengirim setiap tombol dua kali dalam 2–6 ms
+// (kiriman pertama dengan kode tombol yang salah), sehingga setiap huruf tertulis ganda.
+// Abaikan tombol yang sama bila datang lagi < 25 ms; jari manusia dan auto-repeat tidak secepat itu.
+let lastKey = {key:'', kc:0, t:-1e9};
+window.addEventListener('keydown', e => {
+  const now = performance.now();
+  if(e.key === lastKey.key && e.keyCode === lastKey.kc && now - lastKey.t < 25){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+  lastKey = {key:e.key, kc:e.keyCode, t:now};
+}, true);
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -440,7 +473,16 @@ function sampleEvents(){
   ];
 }
 let gcal = store.get('gcal', {url:'', events:null, updated:0, error:''});
-let EVENTS = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS : (gcal.events || sampleEvents());
+// Jadwal yang diketik sendiri di widget Kalender: {id, date, time, title}. Selalu ikut tampil.
+let myEvents = store.get('myEvents', []);
+const saveMyEvents = () => store.set('myEvents', myEvents);
+function buildEvents(){
+  const base = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS
+    : (gcal.url && gcal.events) ? gcal.events
+    : (myEvents.length ? [] : sampleEvents()); // contoh hanya muncul selama belum ada jadwal sungguhan
+  return base.concat(myEvents.map(e => Object.assign({mine:true}, e)));
+}
+let EVENTS = buildEvents();
 const eventsOn = key => EVENTS.filter(e => e.date === key).sort((a,b) => (a.time||'').localeCompare(b.time||''));
 
 /* ================= PIXEL SVG helper ================= */
@@ -465,13 +507,14 @@ const currentWx = () => settings.ovWx || (weather ? wxKind(weather.code) : 'bera
 let wxError = false;
 async function fetchWeather(){
   const c = settings.city;
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,is_day,precipitation&daily=precipitation_sum&forecast_days=1&timezone=auto`;
   try{
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
     const r = await fetch(url, {signal:ctl.signal}); clearTimeout(to);
     if(!r.ok) throw new Error('HTTP '+r.status);
     const j = await r.json();
-    weather = { code:j.current.weather_code, temp:j.current.temperature_2m, time:Date.now(), city:c.name, source:'live' };
+    const rd = j.daily && Array.isArray(j.daily.precipitation_sum) ? j.daily.precipitation_sum[0] : null;
+    weather = { code:j.current.weather_code, temp:j.current.temperature_2m, rainDay: typeof rd === 'number' ? rd : null, time:Date.now(), city:c.name, source:'live' };
     store.set('weather', weather); wxError = false;
   }catch(e){ wxError = true; }
   renderWx();
@@ -489,7 +532,8 @@ function renderWx(){
   if(settings.ovWx) t = `${settings.city.name} · ${KIND_LABEL[k]} <span class="muted">(uji tampilan)</span>`;
   else if(weather && weather.city === settings.city.name){
     const age = Math.round((Date.now()-weather.time)/60000);
-    t = `${esc(settings.city.name)} · ${Math.round(weather.temp)}°C · ${WX_DESC[weather.code]||KIND_LABEL[k]}` + (wxError ? ` <span class="muted">(data ${age} mnt lalu)</span>` : '');
+    const ch = weather.rainDay != null ? ` · <span title="Curah hujan hari ini (perkiraan Open-Meteo)">CH ${weather.rainDay.toFixed(1).replace('.', ',')} mm</span>` : '';
+    t = `${esc(settings.city.name)} · ${Math.round(weather.temp)}°C · ${WX_DESC[weather.code]||KIND_LABEL[k]}${ch}` + (wxError ? ` <span class="muted">(data ${age} mnt lalu)</span>` : '');
   } else t = `${esc(settings.city.name)} · cuaca asli belum terambil <span class="muted">(tampil: ${KIND_LABEL[k]})</span>`;
   $('#wx-text').innerHTML = t;
   const st = $('#city-status');
@@ -541,15 +585,40 @@ function renderCalInfo(){
   const d = parseYmd(calSel); const ho = HOLI[calSel]; const evs = eventsOn(calSel);
   let h = `<h4>${calSel===ymd(new Date()) ? 'Hari ini · ' : ''}${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}</h4>`;
   if(ho) h += `<div class="cal-item"><span class="tag ${ho[0]}">${ho[0]==='libur'?'LIBUR':'CUTI'}</span><span>${esc(ho[1])}</span></div>`;
-  evs.forEach(e => { h += `<div class="cal-item"><b>${esc(e.time||'Sehari')}</b><span>${esc(e.title)}</span>${e.example?'<span class="tag ex">CONTOH</span>':''}</div>`; });
+  evs.forEach(e => { h += `<div class="cal-item"><b>${esc(e.time||'Sehari')}</b><span>${esc(e.title)}</span>${e.example?'<span class="tag ex">CONTOH</span>':''}${e.mine?`<button class="ibtn ev-del" data-del="${esc(e.id)}" title="Hapus jadwal" aria-label="Hapus jadwal ${esc(e.title)}">×</button>`:''}</div>`; });
   if(!ho && !evs.length) h += '<div class="muted">Tidak ada jadwal.</div>';
+  $('#cal-info').innerHTML = h;
   // libur berikutnya
   const now = new Date(); now.setHours(0,0,0,0);
   const next = Object.keys(HOLI).sort().find(k => parseYmd(k) > now);
+  let n = '';
   if(next){ const nd = parseYmd(next); const diff = Math.round((nd-now)/864e5);
-    h += `<div class="cal-next">Libur berikutnya: ${HARI[nd.getDay()]}, ${nd.getDate()} ${BULAN[nd.getMonth()]} · ${esc(HOLI[next][1])} (${diff} hari lagi)</div>`; }
-  $('#cal-info').innerHTML = h;
+    n = `<div class="cal-next">Libur berikutnya: ${HARI[nd.getDay()]}, ${nd.getDate()} ${BULAN[nd.getMonth()]} · ${esc(HOLI[next][1])} (${diff} hari lagi)</div>`; }
+  $('#cal-upcoming').innerHTML = n;
+  $('#ev-title').placeholder = `Jadwal ${d.getDate()} ${BULAN[d.getMonth()].slice(0,3)}…`;
 }
+// "9" → 09:00, "930"/"9.30"/"9:30" → 09:30, kosong → sehari. null = tidak valid.
+function parseTime(s){
+  s = s.trim(); if(!s) return '';
+  const m = s.match(/^(\d{1,2})(?:[:.]?(\d{2}))?$/); if(!m) return null;
+  const hh = +m[1], mm = m[2] ? +m[2] : 0; if(hh > 23 || mm > 59) return null;
+  return pad(hh)+':'+pad(mm);
+}
+$('#ev-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('#ev-title').value.trim(); if(!title){ $('#ev-title').focus(); return; }
+  const time = parseTime($('#ev-time').value);
+  if(time === null){ toast('Jam ditulis seperti 09:00 atau 930. Kosongkan untuk jadwal seharian.'); $('#ev-time').focus(); return; }
+  myEvents.push({id:uid(), date:calSel, time, title}); saveMyEvents(); applyEvents();
+  $('#ev-title').value = ''; $('#ev-time').value = '';
+  toast('Jadwal ditambahkan.');
+});
+$('#cal-info').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if(!b) return;
+  const i = myEvents.findIndex(x => x.id === b.dataset.del); if(i < 0) return;
+  const removed = myEvents.splice(i, 1)[0]; saveMyEvents(); applyEvents();
+  toast('Jadwal dihapus.', () => { myEvents.splice(i, 0, removed); saveMyEvents(); applyEvents(); });
+});
 $('#cal-grid').addEventListener('click', e => { const b = e.target.closest('.cal-d'); if(!b || !b.dataset.k) return; calSel = b.dataset.k; renderCal(); });
 $('#cal-prev').onclick = () => { calView.m--; if(calView.m<0){calView.m=11;calView.y--;} renderCal(); };
 $('#cal-next').onclick = () => { calView.m++; if(calView.m>11){calView.m=0;calView.y++;} renderCal(); };
@@ -575,12 +644,12 @@ async function fetchGcal(){
   store.set('gcal', gcal); applyEvents();
 }
 function applyEvents(){
-  EVENTS = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS : (gcal.url && gcal.events ? gcal.events : sampleEvents());
+  EVENTS = buildEvents();
   renderCal(); renderGcalStatus();
 }
 function renderGcalStatus(){
   const st = $('#gcal-status'); if(!st) return;
-  if(!gcal.url){ st.textContent = 'Belum terhubung. Kalender memakai jadwal contoh.'; return; }
+  if(!gcal.url){ st.textContent = myEvents.length ? 'Belum terhubung. Kalender memakai jadwal yang Anda ketik sendiri.' : 'Belum terhubung. Kalender memakai jadwal contoh.'; return; }
   const t = gcal.updated ? new Date(gcal.updated) : null;
   st.textContent = (gcal.error ? gcal.error + ' ' : '') + (t ? `Terakhir diperbarui ${pad(t.getHours())}:${pad(t.getMinutes())} · ${(gcal.events||[]).length} jadwal.` : (gcal.error ? '' : 'Mengambil jadwal…'));
 }
@@ -593,10 +662,10 @@ $('#gcal-form').addEventListener('submit', e => {
 
 /* ================= TOAST + BATAL ================= */
 let toastTimer, undoFn = null;
-function toast(msg, undo){
+function toast(msg, undo, ms){
   $('#toast-msg').textContent = msg; undoFn = undo || null;
   $('#toast-undo').hidden = !undo; $('#toast').hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; undoFn = null; }, 6000);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; undoFn = null; }, ms || 6000);
 }
 $('#toast-undo').onclick = () => { if(undoFn) undoFn(); undoFn = null; $('#toast').hidden = true; };
 
@@ -617,7 +686,7 @@ function renderTasks(){
   const open = tasks.filter(t => t.status!=='done'); const done = tasks.filter(t => t.status==='done').sort((a,b) => (b.doneAt||0)-(a.doneAt||0));
   $('#task-list').innerHTML = open.length ? open.map(t => `
     <li class="task" data-id="${t.id}">
-      <button class="chip ${t.status}" data-act="cycle" title="Klik untuk ganti status">${STATUS[t.status]} ›</button>
+      <span class="chips">${t.status==='doing' ? '<button class="chip back" data-act="back" title="Kembali ke Belum mulai" aria-label="Kembali ke Belum mulai">‹</button>' : ''}<button class="chip ${t.status}" data-act="cycle" title="Klik untuk ganti status">${STATUS[t.status]} ›</button></span>
       <span class="task-text">${esc(t.text)}</span>
       <button class="ibtn" data-act="del" title="Hapus tugas" aria-label="Hapus tugas">${TRASH}</button>
     </li>`).join('') : '<li class="task-empty muted">Belum ada tugas. Tulis satu di atas.</li>';
@@ -642,7 +711,8 @@ function taskAction(e){
   if(act==='cycle'){
     const prev = t.status; t.status = NEXT[t.status];
     if(t.status==='done'){ t.doneAt = Date.now(); toast('Selesai! Pindah ke sticky note.', () => { t.status = prev; delete t.doneAt; saveTasks(); renderTasks(); }); bunnyCheer(); }
-  } else if(act==='undo'){ t.status = 'doing'; delete t.doneAt; toast('Dikembalikan ke "sedang dikerjakan".'); }
+  } else if(act==='back'){ t.status = 'todo'; }
+  else if(act==='undo'){ t.status = 'doing'; delete t.doneAt; toast('Dikembalikan ke "sedang dikerjakan".'); }
   else if(act==='del'){ const removed = tasks.splice(i,1)[0]; toast('Tugas dihapus.', () => { tasks.splice(i,0,removed); saveTasks(); renderTasks(); }); }
   saveTasks(); renderTasks();
 }
@@ -747,7 +817,11 @@ function renderJournal(){
   const filled = Object.keys(journal).filter(k => { const x = journal[k]; return x && (x.mood || x.answer || x.notes); }).length;
   $('#j-pageno').textContent = `HAL. ${dayOfYear(d)} · ${filled} HALAMAN TERISI`;
   $('#j-next').disabled = jDay >= ymd(new Date()); $('#j-next').style.opacity = $('#j-next').disabled ? .4 : 1;
-  requestAnimationFrame(() => clampWidget(w));
+  // Saat dibuka, jurnal melebar dan bisa tergeser ke kiri; saat ditutup, kembalikan ke tempat asalnya.
+  requestAnimationFrame(() => {
+    const p = !jOpen && !stackMode() ? (pos[w.id] || defaultLayout()[w.id]) : null;
+    if(p) placeWidget(w, p.x, p.y); else clampWidget(w);
+  });
 }
 function jSave(field, val){ journal[jDay] = Object.assign({}, journal[jDay], {[field]:val}); store.set('journal', journal); }
 $('#j-moods').addEventListener('click', e => { const b = e.target.closest('.mood'); if(!b) return; const k = +b.dataset.k; jSave('mood', (journal[jDay]||{}).mood===k ? null : k); renderJournal(); });
@@ -807,7 +881,7 @@ let pos = store.get('pos', {});
 // Terpasang di Lively: halaman dibuka dari alamat https://<kode>.localhost
 const INSTALLED = /\.localhost$/.test(location.hostname);
 const TASKBAR = INSTALLED ? 52 : 0;
-if(INSTALLED){ document.body.classList.add('installed'); $('#dock-badge').textContent = 'KAMAR PIXEL'; }
+if(INSTALLED){ document.body.classList.add('installed'); $('#dock-badge').textContent = 'KAMAR PIXEL'; $('#persist-hint').hidden = false; }
 let zTop = 10;
 const stackMode = () => window.innerWidth < 820;
 function bringFront(w){ w.style.zIndex = ++zTop; }
@@ -886,16 +960,24 @@ const setPanel = $('#settings');
 $('#btn-set').onclick = () => { setPanel.hidden = !setPanel.hidden; $('#btn-set').setAttribute('aria-expanded', String(!setPanel.hidden)); if(!setPanel.hidden){ $('#city-input').value = settings.city.name; $('#gcal-input').value = gcal.url; renderWx(); renderGcalStatus(); } };
 $('#set-close').onclick = () => { setPanel.hidden = true; $('#btn-set').setAttribute('aria-expanded','false'); };
 $('#city-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#city-input').value.trim(); if(q) searchCity(q); });
-$('#ov-phase').value = settings.ovPhase; $('#ov-wx').value = settings.ovWx;
-$('#ov-phase').onchange = e => { settings.ovPhase = e.target.value; store.set('settings', settings); renderClock(); };
-$('#ov-wx').onchange = e => { settings.ovWx = e.target.value; store.set('settings', settings); renderWx(); };
+function cycleButton(id, key, opts, after){
+  const b = $('#'+id);
+  const show = () => { const o = opts.find(o => o[0] === settings[key]) || opts[0]; b.textContent = o[1] + ' ›'; };
+  b.onclick = () => { const i = opts.findIndex(o => o[0] === settings[key]); settings[key] = opts[(i+1) % opts.length][0]; store.set('settings', settings); show(); after(); };
+  show();
+}
+cycleButton('ov-phase', 'ovPhase', [['','Otomatis (jam)'],['pagi','Pagi'],['siang','Siang'],['sore','Sore'],['malam','Malam']], renderClock);
+cycleButton('ov-wx', 'ovWx', [['','Otomatis (asli)'],['cerah','Cerah'],['berawan','Berawan'],['hujan','Hujan'],['badai','Badai']], renderWx);
 
 /* ================= CADANGAN DATA ================= */
-const BK_KEYS = ['settings','tasks','notes','journal','journalOpen','pomo','pos','gcal'];
+const BK_KEYS = ['settings','tasks','notes','journal','journalOpen','pomo','pos','gcal','myEvents'];
 $('#bk-copy').onclick = async () => {
   const data = {app:'kamar-pixel', v:2, at:new Date().toISOString()}; BK_KEYS.forEach(k => { data[k] = store.get(k, null); });
   const txt = JSON.stringify(data); const ta = $('#bk-text'); ta.value = txt; ta.focus(); ta.select();
-  let ok = false; try{ await navigator.clipboard.writeText(txt); ok = true; }catch(e){}
+  // Salin otomatis bekerja di browser. Di wallpaper Lively keduanya ditolak (jendela tidak aktif),
+  // jadi teks tetap dipilih agar pengguna cukup menekan Ctrl+C.
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+  if(!ok){ try{ await navigator.clipboard.writeText(txt); ok = true; }catch(e){} }
   $('#bk-status').textContent = ok ? 'Cadangan disalin. Tempel (Ctrl+V) ke Notepad lalu simpan.' : 'Teks cadangan sudah dipilih. Tekan Ctrl+C, lalu tempel ke Notepad.';
 };
 let bkArmed = false;
@@ -1042,7 +1124,10 @@ function drawWindowView(t, dt, ph, wx){
   R(GX, 88, GW, 6, wcol(L.lake));
   for(let i=0;i<10;i++){ const sx = GX + ((i*29 + Math.floor(t*6)) % GW); R(sx, 89+(i%4), 3, 1, wcol(mix(L.lake,'#ffffff',night?.2:.45))); }
   R(GX, 94, GW, 5, wcol(L.grass));
-  [140, 152, 171, 230, 243].forEach((tx,i) => { const ty = 80 + Math.round(3*Math.sin(tx*0.11+2)); R(tx, ty-5, 1, 2, wcol(L.tree)); R(tx-1, ty-3, 3, 2, wcol(L.tree)); R(tx-2, ty-1, 5, 2, wcol(L.tree)); });
+  [196, 207, 250].forEach((tx,i) => { const ty = 80 + Math.round(3*Math.sin(tx*0.11+2)); R(tx, ty-5, 1, 2, wcol(L.tree)); R(tx-1, ty-3, 3, 2, wcol(L.tree)); R(tx-2, ty-1, 5, 2, wcol(L.tree)); });
+  drawTower(228, 62, 82, wcol(night ? '#5a6488' : '#6b7280'));
+  // bendungan di sisi kiri jendela agar tidak tertutup monitor di meja
+  g.save(); g.translate(-72, 0); drawDam(t, wcol, night, L); g.restore();
   // awan
   const nC = wx==='cerah' ? 2 : wx==='berawan' ? 4 : 6;
   const cc = { cerah:'#ffffff', berawan:'#eef1f5', hujan:'#9aa3b0', badai:'#5d6575' }[wx];
@@ -1072,6 +1157,56 @@ function drawWindowView(t, dt, ph, wx){
   g.restore();
 }
 
+/* --- aksen PLTA & hidrologi --- */
+// Menara transmisi rangka baja + kabel yang melengkung ke tepi jendela.
+function drawTower(cx, top, base, col){
+  for(let y=top; y<=base; y++){
+    const half = Math.round((y-top)*0.22) + 1;
+    R(cx-half, y, 1, 1, col); R(cx+half, y, 1, 1, col);
+    if((y-top) % 4 === 3) R(cx-half, y, half*2+1, 1, col);
+  }
+  R(cx, top-2, 1, 2, col); R(cx-6, top+3, 13, 1, col); R(cx-4, top+7, 9, 1, col);
+  g.fillStyle = 'rgba(40,40,60,.45)';
+  for(let x=GX; x<=cx-6; x++){ const k = (x-GX)/(cx-6-GX); g.fillRect(x, Math.round(58 + (top+4-58)*k + 3*Math.sin(Math.PI*k)), 1, 1); }
+  for(let x=cx+6; x<GX+GW; x++){ const k = (x-cx-6)/(GX+GW-cx-6); g.fillRect(x, Math.round(top+4 + (56-top-4)*k + 3*Math.sin(Math.PI*k)), 1, 1); }
+}
+// Bendungan beton dilihat dari hilir: waduk di belakang, 3 pintu pelimpah, air jatuh, rumah pembangkit.
+function drawDam(t, wcol, night, L){
+  const face = wcol(night ? '#6f7088' : '#cfc8ba'), line = wcol(night ? '#5d5e76' : '#b3ab9c'), crest = wcol(night ? '#8a8ba3' : '#ece6da');
+  R(198, 77, 59, 2, wcol(L.lake));                                   // muka waduk
+  for(let y=79; y<94; y++){ const s = Math.round((y-79)*0.4); R(208-s, y, 40+s*2, 1, (y-79)%4===3 ? line : face); }
+  R(208, 79, 40, 1, crest);
+  const gate = wcol(night ? '#2a2d40' : '#5d6575');
+  [216, 226, 236].forEach(x => { R(x, 80, 5, 3, gate); R(x-1, 79, 7, 1, crest); });
+  const fall = night ? 'rgba(190,210,255,.7)' : 'rgba(255,255,255,.9)';      // limpasan dari pintu tengah
+  g.fillStyle = fall; for(let i=0;i<5;i++){ const y = 83 + ((i*3 + Math.floor(t*14)) % 11); g.fillRect(227 + (i%3), y, 1, 2); }
+  R(226, 92, 7, 2, fall);
+  R(246, 88, 9, 6, wcol(night ? '#7a5a5a' : '#c98a6a')); R(245, 87, 11, 1, wcol(night ? '#4a3a44' : '#8a4f3f')); // rumah pembangkit
+  R(248, 90, 2, 2, night ? '#ffd27a' : wcol('#5d6575')); R(252, 90, 2, 2, night ? '#ffd27a' : wcol('#5d6575'));
+}
+// Papan duga muka air (peilschaal): blok 10 cm berganti hitam-merah, tanda tiap 2 cm.
+function drawStaffGauge(x, y0, y1){
+  R(x-1, y0-1, 8, y1-y0+2, '#8a5a3b'); R(x, y0, 6, y1-y0, '#fbf6ea');
+  for(let y=y0+1; y<y1; y+=2){ const blk = Math.floor((y-y0)/10) % 2; const major = (y-y0) % 10 === 1; R(x+1, y, major ? 5 : 3, 1, blk ? '#d6403f' : '#3a2e4d'); }
+  R(x+2, y1-6, 3, 5, '#5aa6d6'); R(x+1, y1-7, 5, 1, '#8ec5f0');      // sisa genangan di kaki papan
+}
+// Poster hidrograf banjir (merah) dengan hietograf hujan (batang biru dari atas).
+function drawHydrograph(x0, y0){
+  const w = 40, h = 32;
+  R(x0+1, y0+h, w, 1, 'rgba(0,0,0,.15)'); R(x0, y0, w, h, '#fbf6ea'); R(x0+w/2-1, y0-1, 2, 2, '#e8524a');
+  for(let x=x0+4; x<x0+w-1; x+=4) R(x, y0+4, 1, h-8, '#ebe3d2');
+  for(let y=y0+4; y<y0+h-3; y+=4) R(x0+3, y, w-5, 1, '#ebe3d2');
+  R(x0+3, y0+4, 1, h-7, '#3a2e4d'); R(x0+3, y0+h-4, w-5, 1, '#3a2e4d');
+  R(x0+4, y0+2, 12, 1, '#3a2e4d'); R(x0+19, y0+2, 7, 1, '#b8ab92');
+  [1,3,6,4,2,1].forEach((bh,i) => R(x0+6+i*3, y0+5, 2, bh, '#5b8fd6'));
+  let py = null;
+  for(let i=0; i<w-6; i++){
+    const tt = i/(w-6)*6, q = 2 + 14*(tt*tt*Math.exp(-tt))/0.541, y = Math.round(y0+h-5 - q);
+    const x = x0+4+i;
+    if(py === null) py = y;
+    R(x, Math.min(py,y), 1, Math.abs(py-y)+1, '#d6403f'); py = y;
+  }
+}
 function drawRoom(t, dt){
   const ph = currentPhase(), wx = currentWx(), night = ph==='malam';
   // dinding
@@ -1092,8 +1227,9 @@ function drawRoom(t, dt){
   drawWindowView(t, dt, ph, wx);
   R(191,17,2,82,'#a8704a'); R(127,57,130,2,'#a8704a'); R(191,17,1,82,'#8a5a3b'); R(127,58,130,1,'#8a5a3b');
   R(116,104,152,5,'#9b6644'); R(116,104,152,1,'#c48a5e'); R(118,109,148,1,'#6e4630');
-  // pot kecil di ambang jendela
-  R(240,97,8,7,'#c9714a'); R(239,97,10,1,'#e08a62'); R(241,91,2,6,'#4f9a5a'); R(244,88,2,9,'#3d7f4a'); R(246,92,2,5,'#4f9a5a');
+  // penakar hujan (ombrometer) di ambang jendela
+  R(241,94,7,10,'#cfd6dc'); R(241,94,1,10,'#eef2f5'); R(247,94,1,10,'#a9b3bb');
+  R(239,92,11,2,'#a9b3bb'); R(240,92,9,1,'#dfe5ea'); R(241,99,7,1,'#a9b3bb'); R(240,103,9,1,'#8a949c');
   // tirai
   [[104,1],[260,-1]].forEach(([cx,dir]) => {
     for(let i=0;i<20;i++){ const fold = (i%5)<2; R(cx+i, 8, 1, 106 - (dir>0 ? 0 : 0), fold ? '#d9768f' : '#ee93a9'); }
@@ -1108,8 +1244,14 @@ function drawRoom(t, dt){
   R(40,62,64,3,'#8a5a3b'); R(44,65,2,6,'#6e4630'); R(98,65,2,6,'#6e4630');
   [['#d9768f',10],['#8ec5f0',12],['#f7d26b',9],['#8fd6b8',11],['#c3b1ee',12],['#e9813f',8]].forEach(([c,h],i) => { R(46+i*5, 62-h, 4, h, c); R(46+i*5, 62-h+2, 4, 1, 'rgba(255,255,255,.4)'); });
   R(80,54,10,8,'#c9714a'); R(82,47,2,7,'#4f9a5a'); R(85,45,2,9,'#3d7f4a'); R(88,48,2,6,'#4f9a5a');
-  // bingkai foto dinding kanan
-  R(300,44,34,26,'#8a5a3b'); R(302,46,30,22,'#9cc9f0'); R(302,58,30,10,'#6fb36a'); R(308,50,10,8,'#8fa6c9'); R(312,47,4,3,'#8fa6c9'); R(326,48,3,3,'#fff1b8');
+  // papan duga muka air di antara tirai dan dinding kanan
+  drawStaffGauge(286, 32, 112);
+  // foto bendungan berbingkai + poster hidrograf (di bawah widget Tugas)
+  R(298,78,36,26,'#8a5a3b'); R(300,80,32,22,'#9cc9f0'); R(326,82,3,3,'#fff1b8');
+  R(300,88,32,5,'#8fa6c9'); R(300,92,32,2,'#5aa6d6');
+  R(308,92,16,7,'#d8d2c4'); R(308,92,16,1,'#efe9dd'); [311,315,319].forEach(x => R(x,93,2,2,'#5d6575'));
+  R(300,97,8,5,'#6fb36a'); R(324,97,8,5,'#6fb36a'); R(308,99,16,3,'#5aa6d6'); R(315,95,2,4,'#ffffff');
+  drawHydrograph(340, 76);
   // jam dinding mini
   disc(70, 92, 7, '#fff7ea'); R(70,87,1,5,'#3a2e4d'); R(70,92,4,1,'#3a2e4d'); R(63,92,1,1,'#8a5a3b'); R(77,92,1,1,'#8a5a3b'); R(70,85,1,1,'#8a5a3b'); R(70,99,1,1,'#8a5a3b');
 
@@ -1120,6 +1262,12 @@ function drawRoom(t, dt){
   // tanaman kecil & buku di meja
   R(156,119,10,9,'#e08a62'); R(155,119,12,2,'#c9714a'); R(158,110,2,9,'#4f9a5a'); R(161,107,2,12,'#3d7f4a'); R(164,111,2,8,'#4f9a5a'); R(156,112,2,3,'#3d7f4a'); R(166,113,2,3,'#3d7f4a');
   R(172,123,16,5,'#8ec5f0'); R(173,119,14,4,'#d9768f'); R(174,115,12,4,'#f7d26b');
+  // helm proyek di atas tumpukan buku
+  R(178,108,6,1,'#f2c230'); R(177,109,8,1,'#f2c230'); R(176,110,10,4,'#f2c230');
+  R(180,108,2,6,'#e0b028'); R(178,110,2,1,'#fff1a0'); R(173,114,16,1,'#c9951a');
+  // keranjang gulungan gambar teknik di lantai kiri
+  R(24,186,3,12,'#5b8fd6'); R(24,186,3,1,'#3f6fb6'); R(28,183,3,15,'#eef2f5'); R(28,183,3,1,'#b8c4d0'); R(32,188,3,10,'#8ec5f0'); R(32,188,3,1,'#5b8fd6');
+  R(21,194,17,9,'#9b6a45'); R(21,194,17,1,'#c08a5e'); for(let x=23; x<37; x+=3) R(x,196,1,6,'#7a4e33'); R(21,202,17,1,'#6e4630');
   // monitor
   R(198,94,44,28,'#3a2e4d'); R(199,95,42,26,'#e8dcc4'); R(202,98,36,20,'#24304a');
   drawScreen(t);
@@ -1168,9 +1316,12 @@ function drawScreen(t){
   } else if(pomo.mode==='break'){
     R(x0,y0,36,20,'#1f3a33'); R(x0+6,y0+8,24,4,'#8fd6b8'); R(x0+10,y0+6,16,1,'#c9f0d9');
   } else {
-    const off2 = Math.floor(t*3);
-    for(let i=0;i<5;i++){ const len = 6 + ((i*7 + off2*3) % 20); R(x0+3, y0+3+i*3, len, 1, ['#8ef0c8','#8ec5f0','#f7d26b','#f28fa8','#8ef0c8'][i]); }
-    if(Math.floor(t*2)%2) R(x0+3+((off2*3)%24), y0+16, 2, 1, '#ffffff');
+    // layar SCADA: grafik muka air berjalan + garis batas siaga (merah putus-putus)
+    for(let x=x0+2; x<x0+36; x+=6) for(let y=y0+3; y<y0+19; y+=4) R(x, y, 1, 1, '#34405e');
+    for(let x=x0+1; x<x0+35; x+=2) R(x, y0+5, 1, 1, '#f28fa8');
+    const off2 = t*4;
+    for(let i=0;i<34;i++){ const k = i + off2; R(x0+1+i, y0+12 - Math.round(3*Math.sin(k*0.22) + 1.5*Math.sin(k*0.7)), 1, 1, '#8ec5f0'); }
+    R(x0+2, y0+1, 8, 1, '#8ef0c8'); if(Math.floor(t*2)%2) R(x0+30, y0+1, 4, 1, '#f7d26b');
   }
 }
 
@@ -1209,6 +1360,9 @@ setInterval(() => {
   if(pomo.running){ if(pomoLeft() <= 0) pomoSwitch(true); else renderPomo(); }
   const today = ymd(new Date()); if(today !== lastDay){ lastDay = today; renderCal(); renderJournal(); }
 }, 1000);
+// Tanpa "Disk cache", Lively memakai folder data sementara yang baru setiap kali dinyalakan,
+// sehingga isi selalu kembali kosong. Beri tahu pengguna setiap kali data ternyata baru.
+if(INSTALLED && FRESH_STORAGE) setTimeout(() => toast('Data masih kosong. Kalau sebelumnya sudah ada isi: Lively > Settings > Web browser > nyalakan Disk cache.', null, 20000), 1500);
 fetchWeather(); setInterval(fetchWeather, 15*60*1000);
 fetchGcal(); setInterval(fetchGcal, 15*60*1000);
 })();

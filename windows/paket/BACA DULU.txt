@@ -3,23 +3,39 @@ KAMAR PIXEL POSO — CARA PASANG DI WINDOWS
 
 A. PASANG WALLPAPER (sekali saja)
 1. Buka Microsoft Store, cari "Lively Wallpaper", klik Get/Install. (Gratis)
-2. Buka Lively. Klik tombol "+" (Add Wallpaper) di kiri atas.
-3. Pilih file ZIP "Paket Kamar Pixel Poso ... .zip" (jangan diekstrak). Klik OK / Import.
+2. Buka Lively. Klik tombol "+" (Add Wallpaper) di kanan atas,
+   atau: My Library > My Wallpapers > "Add a wallpaper".
+3. Klik "Choose a file", pilih file ZIP "Paket Kamar Pixel Poso ... .zip" (jangan diekstrak).
 4. Klik gambar "Kamar Pixel Poso" di Library Lively, lalu pilih layar Anda.
 
-B. AKTIFKAN KLIK & KETIK (wajib)
-5. Di Lively: Settings (ikon roda gigi) > Wallpaper > "Wallpaper input" > pilih "Keyboard".
-   (Pilihan ini mengaktifkan klik + ketik. Lively otomatis menyembunyikan ikon desktop.)
-6. Ikon desktop bisa dimunculkan lagi kapan saja dengan mengembalikan pilihan ke "Mouse".
-7. Widget hanya menerima klik/ketikan saat DESKTOP aktif.
+B. AGAR ISI TIDAK HILANG (wajib)
+5. Di Lively: Settings (ikon roda gigi) > bagian "Web browser" > nyalakan "Disk cache".
+   (Bahasa Indonesia: "Cache penyimpanan".)
+   Tanpa ini, semua tugas, jurnal, dan sticky note KOSONG LAGI setiap kali Lively
+   atau PC dinyalakan ulang. Kalau muncul pesan "Data masih kosong" padahal
+   sebelumnya sudah ada isi, berarti pilihan ini belum menyala.
+
+C. AKTIFKAN KLIK & KETIK (wajib)
+6. Di Lively: Settings > "Wallpaper input" > pilih "Keyboard" (klik + ketik).
+7. Kalau ikon desktop menutupi widget: klik kanan area kosong desktop > View (Tampilan) >
+   hilangkan centang "Show desktop icons". Centang lagi kapan saja untuk memunculkannya.
+8. Widget hanya menerima klik/ketikan saat DESKTOP aktif.
    Tekan Win + D (atau klik area kosong desktop) dulu, baru klik widget.
 
-C. GESER WIDGET
+D. GESER WIDGET
 - Tarik bagian judul widget, ATAU
 - Klik judul sekali, gerakkan mouse, lalu klik lagi untuk menaruh.
 - Scroll mouse tidak bekerja di wallpaper; isi widget akan memanjang sendiri.
 
-D. HUBUNGKAN GOOGLE CALENDAR (opsional, ±5 menit)
+E. JADWAL DI KALENDER
+Cara cepat (tanpa Google):
+- Klik tanggal di widget Kalender. Di bawah daftar jadwal, isi kolom "Jam"
+  (mis. 09:00, 930, atau 9; kosongkan untuk jadwal seharian) dan judulnya, lalu Tambah.
+- Hapus jadwal buatan sendiri dengan tombol × di sebelahnya.
+- Jadwal "CONTOH" hilang sendiri setelah Anda menambah jadwal pertama.
+
+Hubungkan Google Calendar (opsional, ±5 menit). Jadwal dari Google tampil bersama
+jadwal buatan sendiri:
 1. Buka https://script.google.com di browser (login akun Google yang punya kalender).
 2. Klik "New project" / "Proyek baru". Hapus semua teks di editor.
 3. Buka file "Kode Jadwal Google.txt" dengan Notepad, salin semuanya, tempel ke editor. Klik ikon Simpan.
@@ -35,11 +51,16 @@ D. HUBUNGKAN GOOGLE CALENDAR (opsional, ±5 menit)
 PENTING: siapa pun yang memegang link /exec bisa melihat judul jadwal Anda.
 Jangan bagikan link itu.
 
-E. DATA & CADANGAN
-- Semua isi (tugas, jurnal, sticky note, posisi) tersimpan otomatis di komputer ini.
+F. DATA & CADANGAN
+- Semua isi (tugas, jurnal, sticky note, posisi) tersimpan otomatis di komputer ini,
+  asalkan "Disk cache" sudah menyala (langkah 5).
 - Data terikat pada wallpaper yang terpasang. Kalau wallpaper dihapus lalu dipasang ulang,
-  data mulai kosong. Sebelum itu: Pengaturan > Cadangan data > Buat cadangan > Ctrl+C,
-  tempel ke Notepad, simpan. Untuk memulihkan: tempel teks itu > Pulihkan.
+  data mulai kosong. Sebelum itu: Pengaturan > Cadangan data > Buat cadangan.
+  Teks cadangan langsung terpilih: tekan Ctrl+C, tempel (Ctrl+V) ke Notepad, simpan.
+  Untuk memulihkan: tempel teks itu ke kotak cadangan > Pulihkan > klik sekali lagi.
+- MEMPERBARUI KE VERSI BARU: ZIP versi baru terpasang sebagai wallpaper baru, jadi isinya
+  mulai kosong. Urutannya: (1) di versi lama buat cadangan dan simpan di Notepad,
+  (2) impor ZIP versi baru dan pasang, (3) Pengaturan > Cadangan data > tempel > Pulihkan.
 
-F. KOTA CUACA
+G. KOTA CUACA
 - Default: Poso. Ganti di Pengaturan > Kota > Cari. Sumber cuaca: Open-Meteo.
