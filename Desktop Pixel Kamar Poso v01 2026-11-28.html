@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kamar Pixel Poso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap">
+<style>
+/* Layout: kamar pixel memenuhi layar (canvas), widget kertas pixel mengambang di atasnya dan bisa digeser. */
+:root{
+  --ink:#3a2e4d;        /* garis & teks */
+  --paper:#fff7ea;      /* kertas widget */
+  --paper-2:#f3e2c8;    /* bayangan dalam */
+  --rose:#f28fa8;       /* aksen utama */
+  --mint:#8fd6b8;
+  --sky:#9cc9f0;
+  --butter:#ffd978;
+  --lav:#c3b1ee;
+  --red:#d6403f;        /* libur nasional */
+  --cuti:#e9813f;       /* cuti bersama */
+  --muted:#7b6d86;
+  --drop:rgba(36,22,52,.38);
+  --f-display:'Silkscreen', 'Courier New', monospace;
+  --f-body:'Pixelify Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#2a2340;color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.35;overflow:hidden;-webkit-font-smoothing:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;z-index:0}
+#desk{position:fixed;inset:0;z-index:1;pointer-events:none}
+.w{position:absolute;pointer-events:auto;width:var(--ww,300px);filter:drop-shadow(5px 5px 0 var(--drop));touch-action:none}
+.w.dragging{filter:drop-shadow(9px 9px 0 var(--drop));}
+.w-box{background:var(--bg,var(--paper));border:3px solid var(--ink);
+  clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));
+  box-shadow:inset -4px -4px 0 var(--paper-2), inset 4px 4px 0 rgba(255,255,255,.7)}
+.w-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--hc,var(--rose));border-bottom:3px solid var(--ink);padding:6px 8px 6px 12px;cursor:grab;user-select:none;-webkit-user-select:none}
+.w.dragging .w-head{cursor:grabbing}
+.w-title{font-family:var(--f-display);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-body{padding:12px 14px 14px}
+.grip{display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:-1px;background:
+  linear-gradient(var(--ink),var(--ink)) 0 0/3px 3px no-repeat,linear-gradient(var(--ink),var(--ink)) 7px 0/3px 3px no-repeat,
+  linear-gradient(var(--ink),var(--ink)) 0 7px/3px 3px no-repeat,linear-gradient(var(--ink),var(--ink)) 7px 7px/3px 3px no-repeat}
+button{font-family:var(--f-body);font-size:14px;color:var(--ink);cursor:pointer}
+.btn{white-space:nowrap;background:#fff;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:4px 10px 3px;line-height:1.2;border-radius:0;transition:transform .05s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.primary{background:var(--butter)}
+.btn.soft{background:var(--paper-2)}
+.ibtn{width:24px;height:24px;padding:0;display:inline-grid;place-items:center;background:#fff;border:2px solid var(--ink);font-size:14px;line-height:1;flex:none}
+.ibtn:active{transform:translateY(1px)}
+.ibtn svg{display:block}
+:focus-visible{outline:3px dashed var(--ink);outline-offset:2px}
+input[type=text],textarea,select{font-family:var(--f-body);font-size:15px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:5px 8px;width:100%}
+textarea{resize:none;display:block}
+select{width:auto}
+.muted{color:var(--muted)}
+.lbl{font-family:var(--f-display);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Jam */
+#w-clock{--ww:310px;--hc:var(--butter)}
+.clock-time{font-family:var(--f-display);font-weight:700;font-size:52px;line-height:1;letter-spacing:.02em;display:flex;align-items:flex-end;gap:6px;font-variant-numeric:tabular-nums}
+.clock-time .sec{font-size:20px;padding-bottom:5px;color:var(--muted)}
+.colon{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.15}}
+.clock-date{margin-top:8px;font-size:17px;font-weight:600}
+.clock-greet{margin-top:6px;font-size:15px}
+.clock-wx{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:14px;border-top:2px dashed var(--paper-2);padding-top:8px}
+.wx-ico{width:24px;height:24px;flex:none}
+
+/* Kalender */
+#w-cal{--ww:310px;--hc:var(--sky)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-month{font-weight:700;font-size:17px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-variant-numeric:tabular-nums}
+.cal-dow{font-family:var(--f-display);font-size:9px;letter-spacing:.04em;padding:2px 0;color:var(--muted)}
+.cal-dow.sun{color:var(--red)}
+.cal-d{position:relative;height:28px;border:2px solid transparent;background:transparent;font-size:14px;padding:0;display:grid;place-items:center}
+.cal-d:hover{border-color:var(--paper-2);background:#fff}
+.cal-d.sun,.cal-d.libur{color:var(--red);font-weight:700}
+.cal-d.cuti{color:var(--cuti);font-weight:700;background:repeating-linear-gradient(45deg,transparent 0 3px,rgba(233,129,63,.14) 3px 5px)}
+.cal-d.libur{background:rgba(214,64,63,.12)}
+.cal-d.today{border-color:var(--ink);background:var(--butter);color:var(--ink)}
+.cal-d.sel{outline:2px dashed var(--ink);outline-offset:-5px}
+.cal-d .dot{position:absolute;bottom:2px;left:50%;width:4px;height:4px;margin-left:-2px;background:#3f7fd1}
+.cal-d.empty{visibility:hidden}
+.cal-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+.cal-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:2px solid var(--ink)}
+.cal-info{margin-top:10px;border-top:2px dashed var(--paper-2);padding-top:8px;font-size:14px;min-height:60px}
+.cal-info h4{margin:0 0 4px;font-size:14px}
+.cal-item{display:flex;gap:6px;align-items:baseline;margin:3px 0}
+.cal-item b{font-variant-numeric:tabular-nums;font-weight:600}
+.tag{font-family:var(--f-display);font-size:9px;padding:1px 4px;border:2px solid currentColor;white-space:nowrap;letter-spacing:.04em}
+.tag.libur{color:var(--red)} .tag.cuti{color:var(--cuti)} .tag.ev{color:#3f7fd1} .tag.ex{color:var(--muted)}
+.cal-next{margin-top:6px;font-size:13px;color:var(--muted)}
+
+/* Tugas */
+#w-tasks{--ww:330px;--hc:var(--mint)}
+.task-add{display:flex;gap:6px}
+.task-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.task{display:grid;grid-template-columns:1fr auto;grid-template-areas:"text del" "chip del";gap:6px 8px;align-items:center;background:#fff;border:2px solid var(--ink);padding:6px 6px 7px 8px}
+.task-text{grid-area:text;min-width:0;overflow-wrap:anywhere}
+.task .chip{grid-area:chip;justify-self:start}
+.task .ibtn{grid-area:del;align-self:start}
+.chip{font-family:var(--f-display);font-size:9px;letter-spacing:.03em;border:2px solid var(--ink);padding:4px 5px 3px;background:var(--paper-2);white-space:nowrap;box-shadow:0 2px 0 var(--ink)}
+.chip.todo{background:#fff}
+.chip.doing{background:var(--butter)}
+.chip:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
+.task-empty{padding:10px 4px;font-size:14px}
+.task-sum{margin-top:10px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* Sticky selesai & sticky note */
+#w-done{--ww:230px;--bg:#fff1a6;--hc:#ffe066;transform:rotate(1.2deg)}
+.note .w-box,#w-done .w-box{box-shadow:inset -4px -4px 0 rgba(0,0,0,.06)}
+.done-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.done-item{display:grid;grid-template-columns:1fr auto auto;gap:5px;align-items:center;font-size:14px;padding:3px 0;border-bottom:2px dotted rgba(58,46,77,.25)}
+.done-item span{text-decoration:line-through;text-decoration-thickness:2px;min-width:0;overflow-wrap:anywhere}
+.mini{font-size:12px;padding:2px 6px;background:#fff;border:2px solid var(--ink)}
+.note{--ww:200px}
+.note .w-head{padding:4px 6px 4px 10px}
+.note textarea{background:transparent;border:0;padding:2px 0;min-height:130px;font-size:16px;line-height:24px;
+  background-image:repeating-linear-gradient(transparent 0 23px,rgba(58,46,77,.18) 23px 24px)}
+.note textarea:focus-visible{outline:none}
+.swatches{display:flex;gap:4px}
+.sw{width:14px;height:14px;border:2px solid var(--ink);padding:0}
+
+/* Pomodoro */
+#w-pomo{--ww:310px;--hc:#ff9f9f}
+.pomo-mode{display:flex;justify-content:space-between;align-items:center}
+.pomo-time{font-family:var(--f-display);font-weight:700;font-size:48px;line-height:1;margin:8px 0;font-variant-numeric:tabular-nums}
+.pomo-bar{display:grid;grid-template-columns:repeat(25,1fr);gap:2px;margin-bottom:10px}
+.pomo-bar i{height:10px;background:var(--paper-2);border:1px solid rgba(58,46,77,.25)}
+.pomo-bar i.on{background:var(--rose);border-color:var(--ink)}
+.pomo-bar.break i.on{background:var(--mint)}
+.pomo-btns{display:flex;gap:6px;flex-wrap:wrap}
+.pomo-note{margin-top:8px;font-size:13px}
+
+/* Jurnal */
+#w-journal{--ww:210px;--hc:#c99a6b}
+#w-journal.open{--ww:600px}
+.book-cover{display:grid;place-items:center;text-align:center;gap:6px;padding:22px 14px;background:
+  linear-gradient(90deg,#7a3f2e 0 14px,#a8573d 14px);color:#ffeccc;border:0;width:100%;cursor:pointer;font-family:var(--f-body)}
+.book-cover .bt{font-family:var(--f-display);font-size:18px;letter-spacing:.1em;padding:8px 10px;border:3px double #ffeccc}
+.book-cover .bd{font-size:13px}
+.book{display:grid;grid-template-columns:1fr 1fr;background:#efe0c4}
+.page{padding:12px 14px;background:#fffaf0;min-width:0}
+.page.left{border-right:3px solid var(--ink);box-shadow:inset -8px 0 10px -8px rgba(0,0,0,.25)}
+.page.right{box-shadow:inset 8px 0 10px -8px rgba(0,0,0,.25)}
+.page h5{margin:0 0 6px;font-size:16px}
+.moods{display:flex;gap:4px;margin:4px 0 10px}
+.mood{background:#fff;border:2px solid var(--ink);padding:2px;display:grid;place-items:center}
+.mood[aria-pressed="true"]{background:var(--butter);box-shadow:0 0 0 2px var(--ink)}
+.mood-label{font-size:12px;min-height:16px;margin-top:-6px;margin-bottom:8px}
+.q{font-weight:600;font-size:15px;margin:2px 0 6px}
+.lined{background-color:transparent;border:0;border-bottom:2px solid var(--paper-2);padding:0;font-size:15px;line-height:22px;
+  background-image:repeating-linear-gradient(transparent 0 21px,rgba(58,46,77,.18) 21px 22px)}
+.lined:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+.page-no{font-family:var(--f-display);font-size:9px;color:var(--muted);text-align:right;margin-top:6px}
+.book-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-top:3px solid var(--ink);background:var(--paper-2);flex-wrap:wrap}
+
+/* Dock & pengaturan */
+#dock{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;align-items:center;pointer-events:auto;
+  background:var(--paper);border:3px solid var(--ink);padding:5px 6px;filter:drop-shadow(4px 4px 0 var(--drop))}
+.badge{font-family:var(--f-display);font-size:9px;letter-spacing:.06em;background:var(--ink);color:var(--paper);padding:4px 6px}
+#settings{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));pointer-events:auto}
+#settings .w-box{padding:0}
+.set-row{display:flex;gap:6px;align-items:center;margin:6px 0}
+.set-row label{min-width:62px;font-size:14px}
+.status{font-size:13px;margin-top:4px}
+#toast{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:14px;pointer-events:auto;max-width:calc(100vw - 32px)}
+#toast .btn{padding:2px 8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Layar sempit: widget ditumpuk, bisa di-scroll */
+body.stack{overflow:auto}
+body.stack #desk{position:relative;inset:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding-block:20px 90px;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+body.stack .w{position:relative;left:auto!important;top:auto!important;width:min(var(--ww),100%);transform:none}
+body.stack .w-head{cursor:default}
+body.stack .book{grid-template-columns:1fr}
+body.stack .page.left{border-right:0;border-bottom:3px solid var(--ink)}
+@media (prefers-reduced-motion: reduce){.colon{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Kamar pixel dengan jendela dan kelinci"></canvas>
+
+<div id="desk">
+  <!-- JAM -->
+  <section class="w" id="w-clock" aria-label="Jam">
+    <div class="w-box">
+      <div class="w-head" tabindex="0" title="Geser untuk memindah"><span class="w-title"><span class="grip"></span>Jam</span></div>
+      <div class="w-body">
+        <div class="clock-time"><span id="c-hm">--<span class="colon">:</span>--</span><span class="sec" id="c-s">--</span></div>
+        <div class="clock-date" id="c-date">&nbsp;</div>
+        <div class="clock-greet" id="c-greet">&nbsp;</div>
+        <div class="clock-wx"><span class="wx-ico" id="wx-ico"></span><span id="wx-text">Memuat cuaca…</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KALENDER -->
+  <section class="w" id="w-cal" aria-label="Kalender">
+    <div class="w-box">
+      <div class="w-head" tabindex="0" title="Geser untuk memindah"><span class="w-title"><span class="grip"></span>Kalender</span><button class="ibtn" id="cal-today" title="Kembali ke hari ini" aria-label="Kembali ke hari ini">•</button></div>
+      <div class="w-body">
+        <div class="cal-nav">
+          <button class="ibtn" id="cal-prev" aria-label="Bulan sebelumnya">‹</button>
+          <span class="cal-month" id="cal-month"></span>
+          <button class="ibtn" id="cal-next" aria-label="Bulan berikutnya">›</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend"><span><i style="background:rgba(214,64,63,.35)"></i>Libur nasional</span><span><i style="background:rgba(233,129,63,.35)"></i>Cuti bersama</span><span><i style="background:#3f7fd1;width:6px;height:6px;border:0"></i>Jadwal</span></div>
+        <div class="cal-info" id="cal-info"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POMODORO -->
+  <section class="w" id="w-pomo" aria-label="Pomodoro">
+    <div class="w-box">
+      <div class="w-head" tabindex="0" title="Geser untuk memindah"><span class="w-title"><span class="grip"></span>Pomodoro</span><span class="lbl" id="pomo-count" style="color:var(--ink)">0 sesi</span></div>
+      <div class="w-body">
+        <div class="pomo-mode"><span class="tag" id="pomo-mode" style="color:var(--red)">FOKUS 25</span><span class="muted" id="pomo-state" style="font-size:13px">Siap</span></div>
+        <div class="pomo-time" id="pomo-time" aria-live="polite">25:00</div>
+        <div class="pomo-bar" id="pomo-bar"></div>
+        <div class="pomo-btns">
+          <button class="btn primary" id="pomo-go">Mulai</button>
+          <button class="btn" id="pomo-skip">Lewati</button>
+          <button class="btn soft" id="pomo-reset">Ulang</button>
+        </div>
+        <div class="pomo-note muted" id="pomo-note">Saat fokus, kelinci ikut tidur.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TUGAS -->
+  <section class="w" id="w-tasks" aria-label="Daftar tugas">
+    <div class="w-box">
+      <div class="w-head" tabindex="0" title="Geser untuk memindah"><span class="w-title"><span class="grip"></span>Tugas</span></div>
+      <div class="w-body">
+        <form class="task-add" id="task-form" autocomplete="off">
+          <label class="sr" for="task-input">Tugas baru</label>
+          <input type="text" id="task-input" placeholder="Tulis tugas baru…" maxlength="120">
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <ul class="task-list" id="task-list"></ul>
+        <div class="task-sum muted" id="task-sum"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SELESAI -->
+  <section class="w" id="w-done" aria-label="Tugas selesai">
+    <div class="w-box">
+      <div class="w-head" tabindex="0" title="Geser untuk memindah"><span class="w-title"><span class="grip"></span>Selesai</span><span class="lbl" id="done-count" style="color:var(--ink)">0</span></div>
+      <div class="w-body"><ul class="done-list" id="done-list"></ul></div>
+    </div>
+  </section>
+
+  <!-- JURNAL -->
+  <section class="w" id="w-journal" aria-label="Jurnal">
+    <div class="w-box">
+      <div class="w-head" tabindex="0" title="Geser untuk memindah"><span class="w-title"><span class="grip"></span>Jurnal</span><button class="ibtn" id="j-toggle" aria-label="Buka jurnal">+</button></div>
+      <div id="j-closed">
+        <button class="book-cover" id="j-cover"><span class="bt">JURNAL</span><span class="bd" id="j-cover-date"></span><span class="bd">klik untuk membuka</span></button>
+      </div>
+      <div id="j-open" hidden>
+        <div class="book">
+          <div class="page left">
+            <h5 id="j-date"></h5>
+            <div class="lbl">Mood hari ini</div>
+            <div class="moods" id="j-moods"></div>
+            <div class="mood-label muted" id="j-mood-label"></div>
+            <div class="lbl">Pertanyaan hari ini</div>
+            <p class="q" id="j-q"></p>
+            <label class="sr" for="j-ans">Jawaban</label>
+            <textarea class="lined" id="j-ans" rows="4" placeholder="Tulis jawabanmu…"></textarea>
+          </div>
+          <div class="page right">
+            <div class="lbl">Catatan bebas</div>
+            <label class="sr" for="j-notes">Catatan bebas</label>
+            <textarea class="lined" id="j-notes" rows="9" placeholder="Apa saja yang ingin kamu ingat hari ini…"></textarea>
+            <div class="page-no" id="j-pageno"></div>
+          </div>
+        </div>
+        <div class="book-foot">
+          <button class="btn" id="j-prev">‹ Kemarin</button>
+          <button class="btn soft" id="j-today">Hari ini</button>
+          <button class="btn" id="j-next">Besok ›</button>
+          <button class="btn primary" id="j-close">Tutup buku</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="dock" role="toolbar" aria-label="Menu">
+  <span class="badge" id="dock-badge">PRATINJAU</span>
+  <button class="btn" id="btn-note">+ Sticky</button>
+  <button class="btn" id="btn-set" aria-expanded="false">Pengaturan</button>
+</div>
+
+<section class="w" id="settings" hidden aria-label="Pengaturan" style="position:fixed">
+  <div class="w-box">
+    <div class="w-head" style="--hc:var(--lav);cursor:default"><span class="w-title">Pengaturan</span><button class="ibtn" id="set-close" aria-label="Tutup pengaturan">×</button></div>
+    <div class="w-body">
+      <form class="set-row" id="city-form" autocomplete="off">
+        <label for="city-input">Kota</label>
+        <input type="text" id="city-input" placeholder="mis. Poso">
+        <button class="btn primary" type="submit">Cari</button>
+      </form>
+      <div class="status muted" id="city-status"></div>
+      <div class="lbl" style="margin-top:12px">Uji tampilan jendela</div>
+      <div class="set-row"><label for="ov-phase">Waktu</label>
+        <select id="ov-phase"><option value="">Otomatis (jam)</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="sore">Sore</option><option value="malam">Malam</option></select></div>
+      <div class="set-row"><label for="ov-wx">Cuaca</label>
+        <select id="ov-wx"><option value="">Otomatis (asli)</option><option value="cerah">Cerah</option><option value="berawan">Berawan</option><option value="hujan">Hujan</option><option value="badai">Badai</option></select></div>
+      <div class="set-row" style="margin-top:12px"><button class="btn soft" id="btn-reset-pos">Atur ulang posisi widget</button></div>
+      <div class="status muted">Cuaca: Open-Meteo (gratis, tanpa API key).</div>
+    </div>
+  </div>
+</section>
+
+<div id="toast" hidden role="status"><span id="toast-msg"></span><button class="btn" id="toast-undo">Batal</button></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= PENYIMPANAN ================= */
+const mem = {};
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('pixeldesk:'+k); if(v!=null) return JSON.parse(v); }catch(e){ if(k in mem) return mem[k]; } return k in mem ? mem[k] : d; },
+  set(k, v){ mem[k] = v; try{ localStorage.setItem('pixeldesk:'+k, JSON.stringify(v)); }catch(e){} }
+};
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const fmtLong = d => HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= LIBUR NASIONAL & CUTI BERSAMA (SKB 3 Menteri) =================
+   2026: SKB No. 1497/2025, 2/2025, 5/2025 (19 Sep 2025) — 17 libur + 8 cuti
+   2027: SKB No. 1205/2026, 3/2026, 2/2026 (15 Sep 2026) — 18 libur + 8 cuti */
+const HOLI = {
+  '2026-01-01':['libur','Tahun Baru 2026 Masehi'],
+  '2026-01-16':['libur','Isra Mikraj Nabi Muhammad SAW'],
+  '2026-02-16':['cuti','Cuti Bersama Tahun Baru Imlek'],
+  '2026-02-17':['libur','Tahun Baru Imlek 2577 Kongzili'],
+  '2026-03-18':['cuti','Cuti Bersama Hari Suci Nyepi'],
+  '2026-03-19':['libur','Hari Suci Nyepi (Tahun Baru Saka 1948)'],
+  '2026-03-20':['cuti','Cuti Bersama Idulfitri 1447 H'],
+  '2026-03-21':['libur','Idulfitri 1447 H'],
+  '2026-03-22':['libur','Idulfitri 1447 H'],
+  '2026-03-23':['cuti','Cuti Bersama Idulfitri 1447 H'],
+  '2026-03-24':['cuti','Cuti Bersama Idulfitri 1447 H'],
+  '2026-04-03':['libur','Wafat Yesus Kristus'],
+  '2026-04-05':['libur','Kebangkitan Yesus Kristus (Paskah)'],
+  '2026-05-01':['libur','Hari Buruh Internasional'],
+  '2026-05-14':['libur','Kenaikan Yesus Kristus'],
+  '2026-05-15':['cuti','Cuti Bersama Kenaikan Yesus Kristus'],
+  '2026-05-27':['libur','Iduladha 1447 H'],
+  '2026-05-28':['cuti','Cuti Bersama Iduladha 1447 H'],
+  '2026-05-31':['libur','Hari Raya Waisak 2570 BE'],
+  '2026-06-01':['libur','Hari Lahir Pancasila'],
+  '2026-06-16':['libur','Tahun Baru Islam 1448 H'],
+  '2026-08-17':['libur','Proklamasi Kemerdekaan RI'],
+  '2026-08-25':['libur','Maulid Nabi Muhammad SAW'],
+  '2026-12-24':['cuti','Cuti Bersama Kelahiran Yesus Kristus'],
+  '2026-12-25':['libur','Kelahiran Yesus Kristus (Natal)'],
+  '2027-01-01':['libur','Tahun Baru 2027 Masehi'],
+  '2027-01-05':['libur','Isra Mikraj Nabi Muhammad SAW'],
+  '2027-02-05':['cuti','Cuti Bersama Tahun Baru Imlek'],
+  '2027-02-06':['libur','Tahun Baru Imlek 2578 Kongzili'],
+  '2027-03-08':['libur','Hari Suci Nyepi (Tahun Baru Saka 1949)'],
+  '2027-03-09':['cuti','Cuti Bersama Idulfitri 1448 H'],
+  '2027-03-10':['libur','Idulfitri 1448 H'],
+  '2027-03-11':['libur','Idulfitri 1448 H'],
+  '2027-03-12':['cuti','Cuti Bersama Idulfitri 1448 H'],
+  '2027-03-15':['cuti','Cuti Bersama Idulfitri 1448 H'],
+  '2027-03-25':['cuti','Cuti Bersama Wafat Yesus Kristus'],
+  '2027-03-26':['libur','Wafat Yesus Kristus'],
+  '2027-03-28':['libur','Kebangkitan Yesus Kristus (Paskah)'],
+  '2027-05-01':['libur','Hari Buruh Internasional'],
+  '2027-05-06':['libur','Kenaikan Yesus Kristus'],
+  '2027-05-17':['libur','Iduladha 1448 H'],
+  '2027-05-18':['cuti','Cuti Bersama Iduladha 1448 H'],
+  '2027-05-19':['cuti','Cuti Bersama Hari Raya Waisak'],
+  '2027-05-20':['libur','Hari Raya Waisak 2571 BE'],
+  '2027-06-01':['libur','Hari Lahir Pancasila'],
+  '2027-06-06':['libur','Tahun Baru Islam 1449 H'],
+  '2027-08-15':['libur','Maulid Nabi Muhammad SAW'],
+  '2027-08-17':['libur','Proklamasi Kemerdekaan RI'],
+  '2027-12-24':['cuti','Cuti Bersama Kelahiran Yesus Kristus'],
+  '2027-12-25':['libur','Kelahiran Yesus Kristus (Natal)'],
+  '2027-12-26':['libur','Isra Mikraj Nabi Muhammad SAW']
+};
+
+/* ================= JADWAL KALENDER =================
+   Di Mac (Übersicht) daftar ini diisi otomatis dari Kalender Mac.
+   Di pratinjau dipakai contoh. Format: {date:'YYYY-MM-DD', time:'09:00', title:'...', example:true} */
+function sampleEvents(){
+  const t = new Date(); const add = (n, time, title) => { const d = new Date(t); d.setDate(d.getDate()+n); return {date:ymd(d), time, title, example:true}; };
+  return [
+    add(0,'09:00','Rapat koordinasi O&M'),
+    add(0,'14:00','Cek data curah hujan harian'),
+    add(1,'08:30','Inspeksi intake & bendung'),
+    add(3,'10:00','Review laporan debit bulanan'),
+    add(6,'13:30','Kalibrasi AWLR'),
+    add(9,'09:00','Rapat evaluasi pola operasi waduk')
+  ];
+}
+let EVENTS = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS : sampleEvents();
+const eventsOn = key => EVENTS.filter(e => e.date === key).sort((a,b) => (a.time||'').localeCompare(b.time||''));
+
+/* ================= PIXEL SVG helper ================= */
+function pixSVG(rows, pal, px){
+  const h = rows.length, w = Math.max(...rows.map(r => r.length)); let r = '';
+  rows.forEach((row,y) => { for(let x=0;x<row.length;x++){ const c = pal[row[x]]; if(c) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`; } });
+  return `<svg width="${w*px}" height="${h*px}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+
+/* ================= WAKTU & SAPAAN ================= */
+const phaseOfHour = h => h>=5 && h<10 ? 'pagi' : h>=10 && h<15 ? 'siang' : h>=15 && h<18 ? 'sore' : 'malam';
+const GREET_SUB = { pagi:'Semangat memulai hari!', siang:'Jangan lupa makan siang, ya.', sore:'Sedikit lagi, kamu hebat.', malam:'Waktunya pelan-pelan istirahat.' };
+let settings = store.get('settings', { city:{name:'Poso', lat:-1.3959, lon:120.7524, admin:'Sulawesi Tengah'}, ovPhase:'', ovWx:'' });
+const currentPhase = () => settings.ovPhase || phaseOfHour(new Date().getHours());
+
+/* ================= CUACA (Open-Meteo) ================= */
+let weather = store.get('weather', null); // {code,temp,time,city,source}
+const wxKind = code => code==null ? 'berawan' : code<=1 ? 'cerah' : code<=48 ? 'berawan' : code>=95 ? 'badai' : 'hujan';
+const WX_DESC = {0:'Cerah',1:'Cerah',2:'Berawan sebagian',3:'Mendung',45:'Berkabut',48:'Berkabut',51:'Gerimis ringan',53:'Gerimis',55:'Gerimis lebat',56:'Gerimis',57:'Gerimis',61:'Hujan ringan',63:'Hujan sedang',65:'Hujan lebat',66:'Hujan',67:'Hujan',71:'Hujan',73:'Hujan',75:'Hujan',77:'Hujan',80:'Hujan lokal ringan',81:'Hujan lokal',82:'Hujan lokal lebat',85:'Hujan',86:'Hujan',95:'Badai petir',96:'Badai petir',99:'Badai petir'};
+const KIND_LABEL = {cerah:'Cerah', berawan:'Berawan', hujan:'Hujan', badai:'Badai'};
+const currentWx = () => settings.ovWx || (weather ? wxKind(weather.code) : 'berawan');
+let wxError = false;
+async function fetchWeather(){
+  const c = settings.city;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+  try{
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(url, {signal:ctl.signal}); clearTimeout(to);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j = await r.json();
+    weather = { code:j.current.weather_code, temp:j.current.temperature_2m, time:Date.now(), city:c.name, source:'live' };
+    store.set('weather', weather); wxError = false;
+  }catch(e){ wxError = true; }
+  renderWx();
+}
+const WX_ICONS = {
+  cerah:[ '...y..y...', '.y......y.', '....yy....', '...yyyy...', 'y.yyyyyy.y', '..yyyyyy..', '...yyyy...', '....yy....', '.y......y.', '...y..y...' ],
+  berawan:[ '..........', '...yy.....', '..yyyy....', '..yyww.ww.', '...wwwwwww', '.wwwwwwwww', 'wwwwwwwwww', '.wwwwwwww.', '..........', '..........' ],
+  hujan:[ '..........', '....gggg..', '..gggggg..', '.gggggggg.', 'gggggggggg', '.gggggggg.', '..b..b..b.', '.b..b..b..', 'b..b..b...', '..........' ],
+  badai:[ '..........', '...dddd...', '.dddddddd.', 'dddddddddd', '.dddddddd.', '....yy....', '...yy.....', '..yyyy....', '....yy....', '...y......' ]
+};
+const WX_PAL = { y:'#f5b731', w:'#ffffff', g:'#9aa6b6', b:'#3f7fd1', d:'#5b6474' };
+function renderWx(){
+  const k = currentWx(); $('#wx-ico').innerHTML = pixSVG(WX_ICONS[k], WX_PAL, 2.4);
+  let t;
+  if(settings.ovWx) t = `${settings.city.name} · ${KIND_LABEL[k]} <span class="muted">(uji tampilan)</span>`;
+  else if(weather && weather.city === settings.city.name){
+    const age = Math.round((Date.now()-weather.time)/60000);
+    t = `${esc(settings.city.name)} · ${Math.round(weather.temp)}°C · ${WX_DESC[weather.code]||KIND_LABEL[k]}` + (wxError ? ` <span class="muted">(data ${age} mnt lalu)</span>` : '');
+  } else t = `${esc(settings.city.name)} · cuaca asli belum terambil <span class="muted">(tampil: ${KIND_LABEL[k]})</span>`;
+  $('#wx-text').innerHTML = t;
+  const st = $('#city-status');
+  if(st) st.textContent = wxError ? 'Cuaca asli tidak bisa diambil di sini (koneksi diblokir/terputus). Jendela memakai tampilan contoh.' : (weather ? `Cuaca asli terambil: ${WX_DESC[weather.code]||''}, ${Math.round(weather.temp)}°C.` : '');
+}
+async function searchCity(q){
+  const st = $('#city-status'); st.textContent = 'Mencari…';
+  try{
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=id&format=json`);
+    const j = await r.json();
+    if(!j.results || !j.results.length){ st.textContent = 'Kota tidak ditemukan. Coba ejaan lain.'; return; }
+    const g = j.results[0];
+    settings.city = { name:g.name, lat:g.latitude, lon:g.longitude, admin:g.admin1||'' }; store.set('settings', settings);
+    st.textContent = `Dipakai: ${g.name}${g.admin1? ', '+g.admin1:''}. Mengambil cuaca…`;
+    weather = null; fetchWeather();
+  }catch(e){ st.textContent = 'Pencarian kota gagal (koneksi diblokir/terputus). Kota tetap: '+settings.city.name+'.'; }
+}
+
+/* ================= JAM ================= */
+function renderClock(){
+  const d = new Date();
+  $('#c-hm').innerHTML = pad(d.getHours())+'<span class="colon">:</span>'+pad(d.getMinutes());
+  $('#c-s').textContent = pad(d.getSeconds());
+  $('#c-date').textContent = fmtLong(d);
+  const ph = currentPhase();
+  const hol = HOLI[ymd(d)];
+  $('#c-greet').innerHTML = `<b>Selamat ${ph}!</b> ` + (hol ? `Hari ini ${hol[0]==='libur'?'libur':'cuti bersama'}: ${esc(hol[1])}.` : GREET_SUB[ph]);
+}
+
+/* ================= KALENDER ================= */
+let calView = (() => { const d = new Date(); return {y:d.getFullYear(), m:d.getMonth()}; })();
+let calSel = ymd(new Date());
+function renderCal(){
+  const {y, m} = calView; const todayKey = ymd(new Date());
+  $('#cal-month').textContent = BULAN[m]+' '+y;
+  let h = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((n,i) => `<div class="cal-dow${i===0?' sun':''}">${n}</div>`).join('');
+  const first = new Date(y, m, 1).getDay(); const days = new Date(y, m+1, 0).getDate();
+  for(let i=0;i<first;i++) h += '<span class="cal-d empty"></span>';
+  for(let d=1; d<=days; d++){
+    const dt = new Date(y, m, d); const key = ymd(dt); const ho = HOLI[key]; const ev = eventsOn(key).length;
+    const cls = ['cal-d']; if(dt.getDay()===0) cls.push('sun'); if(ho) cls.push(ho[0]); if(key===todayKey) cls.push('today'); if(key===calSel) cls.push('sel');
+    const tip = [ho?ho[1]:'', ev? ev+' jadwal':''].filter(Boolean).join(' · ');
+    h += `<button class="${cls.join(' ')}" data-k="${key}" title="${esc(tip)}" aria-label="${d} ${BULAN[m]}${tip?', '+esc(tip):''}">${d}${ev?'<i class="dot"></i>':''}</button>`;
+  }
+  $('#cal-grid').innerHTML = h;
+  renderCalInfo();
+}
+function renderCalInfo(){
+  const d = parseYmd(calSel); const ho = HOLI[calSel]; const evs = eventsOn(calSel);
+  let h = `<h4>${calSel===ymd(new Date()) ? 'Hari ini · ' : ''}${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}</h4>`;
+  if(ho) h += `<div class="cal-item"><span class="tag ${ho[0]}">${ho[0]==='libur'?'LIBUR':'CUTI'}</span><span>${esc(ho[1])}</span></div>`;
+  evs.forEach(e => { h += `<div class="cal-item"><b>${esc(e.time||'Sehari')}</b><span>${esc(e.title)}</span>${e.example?'<span class="tag ex">CONTOH</span>':''}</div>`; });
+  if(!ho && !evs.length) h += '<div class="muted">Tidak ada jadwal.</div>';
+  // libur berikutnya
+  const now = new Date(); now.setHours(0,0,0,0);
+  const next = Object.keys(HOLI).sort().find(k => parseYmd(k) > now);
+  if(next){ const nd = parseYmd(next); const diff = Math.round((nd-now)/864e5);
+    h += `<div class="cal-next">Libur berikutnya: ${HARI[nd.getDay()]}, ${nd.getDate()} ${BULAN[nd.getMonth()]} · ${esc(HOLI[next][1])} (${diff} hari lagi)</div>`; }
+  $('#cal-info').innerHTML = h;
+}
+$('#cal-grid').addEventListener('click', e => { const b = e.target.closest('.cal-d'); if(!b || !b.dataset.k) return; calSel = b.dataset.k; renderCal(); });
+$('#cal-prev').onclick = () => { calView.m--; if(calView.m<0){calView.m=11;calView.y--;} renderCal(); };
+$('#cal-next').onclick = () => { calView.m++; if(calView.m>11){calView.m=0;calView.y++;} renderCal(); };
+$('#cal-today').onclick = () => { const d = new Date(); calView = {y:d.getFullYear(), m:d.getMonth()}; calSel = ymd(d); renderCal(); };
+
+/* ================= TOAST + BATAL ================= */
+let toastTimer, undoFn = null;
+function toast(msg, undo){
+  $('#toast-msg').textContent = msg; undoFn = undo || null;
+  $('#toast-undo').hidden = !undo; $('#toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; undoFn = null; }, 6000);
+}
+$('#toast-undo').onclick = () => { if(undoFn) undoFn(); undoFn = null; $('#toast').hidden = true; };
+
+/* ================= TUGAS ================= */
+let tasks = store.get('tasks', null);
+if(!tasks){ tasks = [
+  {id:uid(), text:'Rekap data TMA & debit harian', status:'doing'},
+  {id:uid(), text:'Kirim laporan curah hujan mingguan', status:'todo'},
+  {id:uid(), text:'Contoh tugas: klik status untuk mengganti', status:'todo'},
+  {id:uid(), text:'Cek pembacaan AWLR pagi', status:'done', doneAt:Date.now()}
+]; }
+const STATUS = { todo:'BELUM MULAI', doing:'SEDANG DIKERJAKAN', done:'SELESAI' };
+const NEXT = { todo:'doing', doing:'done', done:'todo' };
+const saveTasks = () => store.set('tasks', tasks);
+function renderTasks(){
+  const open = tasks.filter(t => t.status!=='done'); const done = tasks.filter(t => t.status==='done').sort((a,b) => (b.doneAt||0)-(a.doneAt||0));
+  $('#task-list').innerHTML = open.length ? open.map(t => `
+    <li class="task" data-id="${t.id}">
+      <button class="chip ${t.status}" data-act="cycle" title="Klik untuk ganti status">${STATUS[t.status]} ›</button>
+      <span class="task-text">${esc(t.text)}</span>
+      <button class="ibtn" data-act="del" title="Hapus tugas" aria-label="Hapus tugas">${TRASH}</button>
+    </li>`).join('') : '<li class="task-empty muted">Belum ada tugas. Tulis satu di atas.</li>';
+  const nTodo = open.filter(t => t.status==='todo').length, nDoing = open.length - nTodo;
+  $('#task-sum').textContent = `${nTodo} belum mulai · ${nDoing} sedang dikerjakan · ${done.length} selesai`;
+  $('#done-list').innerHTML = done.length ? done.map(t => `
+    <li class="done-item" data-id="${t.id}"><span>${esc(t.text)}</span>
+      <button class="mini" data-act="undo" title="Kembalikan ke daftar tugas">batal</button>
+      <button class="ibtn" data-act="del" style="width:20px;height:20px" title="Hapus" aria-label="Hapus">${TRASH}</button></li>`).join('')
+    : '<li class="muted" style="font-size:14px">Tugas yang selesai akan ditempel di sini.</li>';
+  $('#done-count').textContent = done.length;
+}
+const TRASH = pixSVG(['.oooo.','oooooo','.o..o.','.o..o.','.o..o.','.oooo.'], {o:'#3a2e4d'}, 2);
+$('#task-form').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('#task-input').value.trim(); if(!v) return;
+  tasks.unshift({id:uid(), text:v, status:'todo'}); saveTasks(); renderTasks(); $('#task-input').value=''; $('#task-input').focus();
+});
+function taskAction(e){
+  const btn = e.target.closest('button[data-act]'); if(!btn) return;
+  const li = btn.closest('[data-id]'); const i = tasks.findIndex(t => t.id===li.dataset.id); if(i<0) return;
+  const t = tasks[i]; const act = btn.dataset.act;
+  if(act==='cycle'){
+    const prev = t.status; t.status = NEXT[t.status];
+    if(t.status==='done'){ t.doneAt = Date.now(); toast('Selesai! Pindah ke sticky note.', () => { t.status = prev; delete t.doneAt; saveTasks(); renderTasks(); }); bunnyCheer(); }
+  } else if(act==='undo'){ t.status = 'doing'; delete t.doneAt; toast('Dikembalikan ke "sedang dikerjakan".'); }
+  else if(act==='del'){ const removed = tasks.splice(i,1)[0]; toast('Tugas dihapus.', () => { tasks.splice(i,0,removed); saveTasks(); renderTasks(); }); }
+  saveTasks(); renderTasks();
+}
+$('#task-list').addEventListener('click', taskAction);
+$('#done-list').addEventListener('click', taskAction);
+
+/* ================= POMODORO ================= */
+const FOCUS = 25*60, BREAK = 5*60;
+let pomo = store.get('pomo', {mode:'focus', running:false, endAt:0, remaining:FOCUS, day:ymd(new Date()), count:0});
+if(pomo.day !== ymd(new Date())){ pomo.day = ymd(new Date()); pomo.count = 0; }
+$('#pomo-bar').innerHTML = '<i></i>'.repeat(25);
+const pomoLeft = () => pomo.running ? Math.max(0, Math.round((pomo.endAt - Date.now())/1000)) : pomo.remaining;
+function beep(kind){
+  try{
+    const ac = beep.ac || (beep.ac = new (window.AudioContext||window.webkitAudioContext)());
+    const notes = kind==='break' ? [784,988,1175] : [1175,988,784];
+    notes.forEach((f,i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type='square'; o.frequency.value=f;
+      g.gain.setValueAtTime(.06, ac.currentTime+i*.16); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+i*.16+.15);
+      o.connect(g).connect(ac.destination); o.start(ac.currentTime+i*.16); o.stop(ac.currentTime+i*.16+.16); });
+  }catch(e){}
+}
+function pomoSwitch(auto){
+  if(pomo.mode==='focus'){
+    if(auto) pomo.count++;
+    pomo.mode='break'; pomo.remaining=BREAK;
+    if(auto){ pomo.running=true; pomo.endAt=Date.now()+BREAK*1000; } else pomo.running=false;
+    beep('break'); bunnyWake();
+  } else {
+    pomo.mode='focus'; pomo.remaining=FOCUS; pomo.running=false; beep('focus');
+  }
+  store.set('pomo', pomo); renderPomo();
+}
+function renderPomo(){
+  const left = pomoLeft(); const total = pomo.mode==='focus' ? FOCUS : BREAK;
+  $('#pomo-time').textContent = pad(Math.floor(left/60))+':'+pad(left%60);
+  const m = $('#pomo-mode'); m.textContent = pomo.mode==='focus' ? 'FOKUS 25' : 'ISTIRAHAT 5'; m.style.color = pomo.mode==='focus' ? 'var(--red)' : '#2f8f6a';
+  $('#pomo-state').textContent = pomo.running ? (pomo.mode==='focus'?'Sedang fokus…':'Sedang istirahat…') : (left===total ? 'Siap' : 'Dijeda');
+  $('#pomo-go').textContent = pomo.running ? 'Jeda' : (left===total ? 'Mulai' : 'Lanjut');
+  const filled = Math.round((1 - left/total)*25);
+  const bar = $('#pomo-bar'); bar.classList.toggle('break', pomo.mode==='break');
+  [...bar.children].forEach((el,i) => el.classList.toggle('on', i<filled));
+  $('#pomo-count').textContent = pomo.count+' sesi';
+  $('#pomo-note').textContent = pomo.running && pomo.mode==='focus' ? 'Ssst… kelinci ikut tidur selama kamu fokus.' : pomo.mode==='break' ? 'Waktunya istirahat! Kelinci sudah bangun.' : 'Saat fokus, kelinci ikut tidur.';
+}
+$('#pomo-go').onclick = () => {
+  if(pomo.running){ pomo.remaining = pomoLeft(); pomo.running = false; }
+  else { pomo.endAt = Date.now() + pomoLeft()*1000; pomo.running = true; }
+  store.set('pomo', pomo); renderPomo();
+};
+$('#pomo-skip').onclick = () => pomoSwitch(false);
+$('#pomo-reset').onclick = () => { pomo.mode='focus'; pomo.running=false; pomo.remaining=FOCUS; store.set('pomo', pomo); renderPomo(); bunnyWake(); };
+const focusSleeping = () => pomo.running && pomo.mode==='focus';
+
+/* ================= JURNAL ================= */
+const QUESTIONS = [
+  'Apa satu hal yang paling ingin kamu selesaikan hari ini?',
+  'Hal kecil apa yang bikin kamu senang hari ini?',
+  'Siapa yang ingin kamu ucapkan terima kasih hari ini, dan kenapa?',
+  'Apa tantangan terbesar hari ini, dan bagaimana kamu menghadapinya?',
+  'Apa hal baru yang kamu pelajari hari ini?',
+  'Kalau hari ini diulang, apa yang ingin kamu lakukan berbeda?',
+  'Apa yang membuatmu bangga minggu ini?',
+  'Bagian pekerjaan mana yang paling kamu nikmati hari ini?',
+  'Apa yang perlu kamu lepaskan supaya besok terasa lebih ringan?',
+  'Bagaimana cuaca hari ini memengaruhi pekerjaan dan suasana hatimu?',
+  'Apa satu hal yang ingin kamu coba minggu depan?',
+  'Momen apa dari hari ini yang ingin kamu ingat?',
+  'Bagaimana kamu menjaga energimu hari ini?',
+  'Apa yang sedang kamu tunggu-tunggu dalam waktu dekat?'
+];
+const MOODS = [
+  {k:5, n:'Senang sekali', c:'#ffc93c', m:{5:[2,3,4,5,6], 6:[3,4,5]}},
+  {k:4, n:'Senang', c:'#ffe08a', m:{5:[2,6], 6:[3,4,5]}},
+  {k:3, n:'Biasa saja', c:'#d6e9b0', m:{6:[3,4,5]}},
+  {k:2, n:'Lelah', c:'#c4d0ec', m:{6:[3,4,5]}, tired:true},
+  {k:1, n:'Sedih', c:'#a9b8de', m:{5:[3,4,5], 6:[2,6]}}
+];
+function moodSVG(md){
+  const base = ['..XXXXX..','.XXXXXXX.','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..'].map(r => r.split(''));
+  if(md.tired){ base[3][2]=base[3][3]=base[3][5]=base[3][6]='k'; } else { base[3][2]=base[3][6]='k'; }
+  Object.entries(md.m).forEach(([y,xs]) => xs.forEach(x => base[y][x]='k'));
+  return pixSVG(base.map(r => r.join('')), {X:md.c, k:'#3a2e4d'}, 3);
+}
+let journal = store.get('journal', {});
+let jDay = ymd(new Date());
+let jOpen = store.get('journalOpen', false);
+const dayOfYear = d => Math.round((d - new Date(d.getFullYear(),0,0))/864e5);
+$('#j-moods').innerHTML = MOODS.map(md => `<button class="mood" data-k="${md.k}" title="${md.n}" aria-label="${md.n}" aria-pressed="false">${moodSVG(md)}</button>`).join('');
+function renderJournal(){
+  const w = $('#w-journal'); w.classList.toggle('open', jOpen);
+  $('#j-closed').hidden = jOpen; $('#j-open').hidden = !jOpen;
+  $('#j-toggle').textContent = jOpen ? '–' : '+'; $('#j-toggle').setAttribute('aria-label', jOpen ? 'Tutup jurnal' : 'Buka jurnal');
+  $('#j-cover-date').textContent = fmtLong(new Date());
+  const d = parseYmd(jDay); const e = journal[jDay] || {};
+  $('#j-date').textContent = fmtLong(d);
+  $('#j-q').textContent = QUESTIONS[dayOfYear(d) % QUESTIONS.length];
+  if(document.activeElement !== $('#j-ans')) $('#j-ans').value = e.answer || '';
+  if(document.activeElement !== $('#j-notes')) $('#j-notes').value = e.notes || '';
+  document.querySelectorAll('.mood').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === e.mood)));
+  const md = MOODS.find(m => m.k === e.mood); $('#j-mood-label').textContent = md ? md.n : 'Pilih satu.';
+  const filled = Object.keys(journal).filter(k => { const x = journal[k]; return x && (x.mood || x.answer || x.notes); }).length;
+  $('#j-pageno').textContent = `HAL. ${dayOfYear(d)} · ${filled} HALAMAN TERISI`;
+  $('#j-next').disabled = jDay >= ymd(new Date()); $('#j-next').style.opacity = $('#j-next').disabled ? .4 : 1;
+  requestAnimationFrame(() => clampWidget(w));
+}
+function jSave(field, val){ journal[jDay] = Object.assign({}, journal[jDay], {[field]:val}); store.set('journal', journal); }
+$('#j-moods').addEventListener('click', e => { const b = e.target.closest('.mood'); if(!b) return; const k = +b.dataset.k; jSave('mood', (journal[jDay]||{}).mood===k ? null : k); renderJournal(); });
+$('#j-ans').addEventListener('input', e => jSave('answer', e.target.value));
+$('#j-notes').addEventListener('input', e => jSave('notes', e.target.value));
+const shiftDay = n => { const d = parseYmd(jDay); d.setDate(d.getDate()+n); jDay = ymd(d); renderJournal(); };
+$('#j-prev').onclick = () => shiftDay(-1);
+$('#j-next').onclick = () => { if(jDay < ymd(new Date())) shiftDay(1); };
+$('#j-today').onclick = () => { jDay = ymd(new Date()); renderJournal(); };
+const setJ = v => { jOpen = v; store.set('journalOpen', v); renderJournal(); if(v) setTimeout(() => $('#j-ans').focus(), 30); };
+$('#j-cover').onclick = () => setJ(true);
+$('#j-close').onclick = () => setJ(false);
+$('#j-toggle').onclick = () => setJ(!jOpen);
+
+/* ================= STICKY NOTE ================= */
+const NOTE_COLORS = ['#fff1a6','#ffd0dc','#c9f0d9','#cfe5ff','#e6dcff'];
+let notes = store.get('notes', null);
+if(!notes) notes = [{id:uid(), text:'Ini sticky note.\nKlik dan mulai menulis!', color:0},{id:uid(), text:'Ide: grafik debit vs curah hujan bulan ini', color:2}];
+const saveNotes = () => store.set('notes', notes);
+function noteEl(n){
+  const el = document.createElement('section'); el.className = 'w note'; el.id = 'note-'+n.id; el.setAttribute('aria-label','Sticky note');
+  el.style.setProperty('--bg', NOTE_COLORS[n.color]); el.style.setProperty('--hc', shade(NOTE_COLORS[n.color]));
+  el.style.transform = `rotate(${((parseInt(n.id.slice(-2),36)||0)%5-2)*0.6}deg)`;
+  el.innerHTML = `<div class="w-box"><div class="w-head" tabindex="0" title="Geser untuk memindah">
+      <span class="swatches">${NOTE_COLORS.map((c,i) => `<button class="sw" data-c="${i}" style="background:${c}" aria-label="Ganti warna"></button>`).join('')}</span>
+      <span style="display:flex;gap:4px"><button class="ibtn" data-act="add" aria-label="Tambah sticky note" title="Tambah">+</button><button class="ibtn" data-act="del" aria-label="Hapus sticky note" title="Hapus">×</button></span></div>
+    <div class="w-body" style="padding:6px 10px 10px"><label class="sr" for="ta-${n.id}">Isi sticky note</label><textarea id="ta-${n.id}" rows="5" placeholder="Tulis sesuatu…"></textarea></div></div>`;
+  el.querySelector('textarea').value = n.text;
+  el.querySelector('textarea').addEventListener('input', e => { n.text = e.target.value; saveNotes(); });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.c){ n.color = +b.dataset.c; saveNotes(); el.style.setProperty('--bg', NOTE_COLORS[n.color]); el.style.setProperty('--hc', shade(NOTE_COLORS[n.color])); }
+    if(b.dataset.act==='add') addNote(el);
+    if(b.dataset.act==='del') delNote(n);
+  });
+  return el;
+}
+function shade(hex){ const n = parseInt(hex.slice(1),16); const f = v => Math.max(0, Math.round(v*0.88)); return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`; }
+function mountNote(n, near){
+  const el = noteEl(n); $('#desk').appendChild(el); makeDraggable(el);
+  const p = pos[el.id] || (near ? {x:near.offsetLeft+24, y:near.offsetTop+24} : defaultNotePos(notes.indexOf(n)));
+  placeWidget(el, p.x, p.y); bringFront(el); return el;
+}
+function addNote(near){
+  const n = {id:uid(), text:'', color:(notes.length)%NOTE_COLORS.length}; notes.push(n); saveNotes();
+  const el = mountNote(n, near && !stackMode() ? near : null); savePos(el); el.querySelector('textarea').focus();
+}
+function delNote(n){
+  const i = notes.indexOf(n); notes.splice(i,1); saveNotes();
+  const el = document.getElementById('note-'+n.id); const p = pos[el.id]; el.remove();
+  toast('Sticky note dihapus.', () => { notes.splice(i,0,n); saveNotes(); if(p) pos['note-'+n.id]=p; mountNote(n); });
+}
+$('#btn-note').onclick = () => addNote(null);
+
+/* ================= GESER WIDGET ================= */
+let pos = store.get('pos', {});
+let zTop = 10;
+const stackMode = () => window.innerWidth < 820;
+function bringFront(w){ w.style.zIndex = ++zTop; }
+function placeWidget(w, x, y){
+  if(stackMode()) return;
+  const W = window.innerWidth, H = window.innerHeight, ww = w.offsetWidth, hh = w.offsetHeight;
+  w.style.left = clamp(x, 6, Math.max(6, W-ww-6))+'px';
+  w.style.top = clamp(y, 6, Math.max(6, H-hh-6))+'px';
+}
+function clampWidget(w){ placeWidget(w, w.offsetLeft, w.offsetTop); }
+function savePos(w){ pos[w.id] = {x:w.offsetLeft, y:w.offsetTop}; store.set('pos', pos); }
+function makeDraggable(w){
+  const head = w.querySelector('.w-head');
+  w.addEventListener('pointerdown', () => bringFront(w));
+  head.addEventListener('pointerdown', e => {
+    if(stackMode() || e.button>0 || e.target.closest('button,input,textarea,select,a')) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, ox = w.offsetLeft, oy = w.offsetTop;
+    head.setPointerCapture(e.pointerId); w.classList.add('dragging');
+    const mv = ev => placeWidget(w, ox+ev.clientX-sx, oy+ev.clientY-sy);
+    const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up); w.classList.remove('dragging'); savePos(w); };
+    head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+  });
+  head.addEventListener('keydown', e => {
+    if(e.target !== head || stackMode()) return;
+    const d = e.shiftKey ? 40 : 10; const mv = {ArrowLeft:[-d,0], ArrowRight:[d,0], ArrowUp:[0,-d], ArrowDown:[0,d]}[e.key];
+    if(!mv) return; e.preventDefault(); placeWidget(w, w.offsetLeft+mv[0], w.offsetTop+mv[1]); savePos(w);
+  });
+}
+function defaultNotePos(i){ const W = window.innerWidth, H = window.innerHeight; return {x:Math.min(360 + i*215, W-220), y:H-260+(i%2)*14}; }
+function defaultLayout(){
+  const W = window.innerWidth, H = window.innerHeight, L = 24, R = W-24;
+  const clock = $('#w-clock'), cal = $('#w-cal'), pom = $('#w-pomo'), tk = $('#w-tasks'), dn = $('#w-done'), jr = $('#w-journal');
+  const p = {};
+  p['w-clock'] = {x:L, y:20};
+  p['w-cal'] = {x:L, y:20+clock.offsetHeight+16};
+  p['w-pomo'] = {x:L+cal.offsetWidth+20, y:20};
+  p['w-tasks'] = {x:R-tk.offsetWidth, y:20};
+  p['w-done'] = W >= 1500 ? {x:R-tk.offsetWidth-dn.offsetWidth-20, y:40} : {x:R-dn.offsetWidth-10, y:20+tk.offsetHeight+18};
+  p['w-journal'] = {x:R-jr.offsetWidth, y:H-jr.offsetHeight-80};
+  return p;
+}
+const WIDGETS = ['w-clock','w-cal','w-pomo','w-tasks','w-done','w-journal'];
+function layoutAll(reset){
+  document.body.classList.toggle('stack', stackMode());
+  if(stackMode()) return;
+  const def = defaultLayout();
+  WIDGETS.forEach(id => { const w = document.getElementById(id); const p = (!reset && pos[id]) || def[id]; placeWidget(w, p.x, p.y); });
+  notes.forEach((n,i) => { const el = document.getElementById('note-'+n.id); if(!el) return; const p = (!reset && pos[el.id]) || defaultNotePos(i); placeWidget(el, p.x, p.y); });
+}
+$('#btn-reset-pos').onclick = () => { pos = {}; store.set('pos', pos); layoutAll(true); toast('Posisi widget dikembalikan.'); };
+window.addEventListener('resize', () => { clearTimeout(layoutAll.t); layoutAll.t = setTimeout(() => layoutAll(false), 120); });
+
+/* ================= PENGATURAN ================= */
+const setPanel = $('#settings');
+$('#btn-set').onclick = () => { setPanel.hidden = !setPanel.hidden; $('#btn-set').setAttribute('aria-expanded', String(!setPanel.hidden)); if(!setPanel.hidden){ $('#city-input').value = settings.city.name; renderWx(); } };
+$('#set-close').onclick = () => { setPanel.hidden = true; $('#btn-set').setAttribute('aria-expanded','false'); };
+$('#city-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#city-input').value.trim(); if(q) searchCity(q); });
+$('#ov-phase').value = settings.ovPhase; $('#ov-wx').value = settings.ovWx;
+$('#ov-phase').onchange = e => { settings.ovPhase = e.target.value; store.set('settings', settings); renderClock(); };
+$('#ov-wx').onchange = e => { settings.ovWx = e.target.value; store.set('settings', settings); renderWx(); };
+
+/* ================= ADEGAN KAMAR (CANVAS PIXEL) ================= */
+const LW = 384, LH = 216;
+const cv = $('#scene'), ctx = cv.getContext('2d');
+const off = document.createElement('canvas'); off.width = LW; off.height = LH;
+const g = off.getContext('2d');
+let view = {scale:1, offX:0, offY:0};
+function resizeCanvas(){
+  const W = window.innerWidth, H = window.innerHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  const s = Math.ceil(Math.max(W/LW, H/LH)*dpr)/dpr;
+  view = {scale:s, offX:(LW*s-W)/2, offY:(LH*s-H)/2, dpr};
+}
+window.addEventListener('resize', resizeCanvas);
+
+const R = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x|0, y|0, w|0, h|0); };
+const hex2 = h => { const n = parseInt(h.slice(1),16); return [n>>16, (n>>8)&255, n&255]; };
+const mix = (a,b,t) => { const A = hex2(a), B = hex2(b); return '#'+A.map((v,i) => Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+function disc(cx, cy, r, c){ g.fillStyle = c; for(let dy=-r; dy<=r; dy++){ const dx = Math.floor(Math.sqrt(r*r-dy*dy+r*0.6)); g.fillRect(cx-dx, cy+dy, dx*2+1, 1); } }
+
+/* --- sprite kelinci & hati --- */
+const BP = {o:'#5b4a63', w:'#fffaf5', s:'#eadfe6', p:'#f6a9bc', e:'#2a2133', n:'#f07f9a', c:'#ffc4d2', r:'#ff5d7a', h:'#ffc1cd'};
+const SPR = {
+  sit:[".......oo.oo....","......owpowpo...","......owpowpo...","......owpowpo...","......owwowwo...",".....owwwwwwwo..","....owwwwwwewwo.","....owwwwwwwcwno","..oowwwwwwwwwwo.",".owwwwwwwwwwoo..","owwwwwwwwwwwo...","owswwwwwwwwwo...","owwwwwwwwwwwo...",".owswwwwwswwo...","..oowwsoowwso...","....ooo..ooo...."],
+  walk1:["............oo.oo.","...........owpowpo","...........owpowpo","............owowo.","..........oowwwwo.","...oooooooowwwewo.","..owwwwwwwwwwwwcno",".owwwwwwwwwwwwwwo.","owswwwwwwwwwwwwo..","owwwwwwwwwwwwwo...",".oswwoooowwwsoo...","..ooo....oooo....."],
+  walk2:["............oo.oo.","...........owpowpo","...........owpowpo","............owowo.","..........oowwwwo.","...oooooooowwwewo.","..owwwwwwwwwwwwcno",".owwwwwwwwwwwwwwo.","owswwwwwwwwwwwwo..","owwwwwwwwwwwwwo...",".owwsoo..owwsoo...","..ooo.....ooo....."],
+  sleep:["..........oooo....","........oowppwoo..","...oooooowwwwwwwo.","..owwwwwwwwwwwwwwo",".owwwwwwwwwwweecno","owswwwwwwwwwwwwwwo","owwwwwwwwwwwwwwwo.",".oswwwwwwwwwwwsoo.","..oooooooooooooo.."],
+  heart:[".rr.rr.","rhrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."]
+};
+const SPRC = {};
+Object.entries(SPR).forEach(([k, rows]) => {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  [1,-1].forEach(dir => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    rows.forEach((row,y) => { for(let i=0;i<row.length;i++){ const col = BP[row[i]]; if(!col) continue; x.fillStyle = col; x.fillRect(dir>0 ? i : w-1-i, y, 1, 1); } });
+    SPRC[k+(dir>0?'R':'L')] = c;
+  });
+});
+
+/* --- kelinci --- */
+const bunny = {x:200, y:201, dir:1, state:'sit', timer:2, target:200, frame:0, ft:0, jumpT:0};
+const hearts = [];
+const FLOOR_MIN = 96, FLOOR_MAX = 296;
+function bunnyWake(){ if(bunny.state==='sleep'){ bunny.state='sit'; bunny.timer=2+Math.random()*2; } bunnyJump(); }
+function bunnyCheer(){ bunnyJump(); }
+function bunnyJump(){ bunny.jumpT = 0.6; bunny.state = bunny.state==='walk' ? 'walk' : 'sit'; for(let i=0;i<3+Math.floor(Math.random()*3);i++) hearts.push({x:bunny.x+(Math.random()*16-8), y:bunny.y-16, vy:-(10+Math.random()*10), vx:Math.random()*6-3, life:1.4+Math.random()*.6}); }
+function bunnyUpdate(dt){
+  if(bunny.jumpT > 0){ bunny.jumpT -= dt; if(bunny.jumpT<=0){ bunny.jumpT=0; bunny.state='sit'; bunny.timer=1.5+Math.random()*2; } return; }
+  if(focusSleeping()){ bunny.state='sleep'; return; }
+  const h = new Date().getHours(); const lateNight = currentPhase()==='malam' && (settings.ovPhase==='malam' || h>=22 || h<5);
+  bunny.timer -= dt;
+  if(bunny.state==='walk'){
+    const d = bunny.target - bunny.x; bunny.dir = d>0 ? 1 : -1;
+    bunny.x += Math.sign(d)*Math.min(Math.abs(d), 16*dt);
+    bunny.ft += dt; if(bunny.ft > .16){ bunny.ft = 0; bunny.frame ^= 1; }
+    if(Math.abs(d) < .5){ bunny.state='sit'; bunny.timer = 2+Math.random()*4; }
+    return;
+  }
+  if(bunny.timer <= 0){
+    const r = Math.random();
+    if(lateNight && r < .7){ bunny.state='sleep'; bunny.timer = 12+Math.random()*12; }
+    else if(r < .55){ bunny.state='walk'; bunny.target = FLOOR_MIN + Math.random()*(FLOOR_MAX-FLOOR_MIN); }
+    else if(r < .85){ bunny.state='sit'; bunny.timer = 2+Math.random()*4; bunny.dir = Math.random()<.5?1:-1; }
+    else { bunny.state='sleep'; bunny.timer = 6+Math.random()*6; }
+  }
+}
+function drawBunny(t){
+  const dirK = bunny.dir>0 ? 'R' : 'L';
+  let key = bunny.state==='walk' ? (bunny.frame ? 'walk2' : 'walk1') : bunny.state==='sleep' ? 'sleep' : 'sit';
+  if(bunny.jumpT>0) key = 'sit';
+  const spr = SPRC[key+dirK];
+  let yo = 0;
+  if(bunny.jumpT>0) yo = -Math.round(Math.sin(Math.PI*(1-bunny.jumpT/0.6))*14);
+  if(key==='walk2') yo -= 1;
+  // bayangan
+  g.fillStyle = 'rgba(40,20,40,.22)'; g.fillRect(Math.round(bunny.x-7), bunny.y, 14, 2); g.fillRect(Math.round(bunny.x-5), bunny.y+2, 10, 1);
+  g.drawImage(spr, Math.round(bunny.x - spr.width/2), bunny.y - spr.height + yo + 1);
+  if(bunny.state==='sleep' && bunny.jumpT===0){
+    for(let i=0;i<3;i++){
+      const p = ((t*0.5 + i/3) % 1); const zx = Math.round(bunny.x + (bunny.dir>0?4:-8) + p*8), zy = Math.round(bunny.y - 12 - p*16);
+      const a = 1 - p; g.fillStyle = `rgba(90,110,190,${a})`;
+      const s = i===2 ? 2 : 1; g.fillRect(zx, zy, 3*s, s); g.fillRect(zx+s, zy+s, s, s); g.fillRect(zx, zy+2*s, 3*s, s);
+    }
+  }
+}
+function heartsUpdate(dt){
+  for(let i=hearts.length-1;i>=0;i--){ const h = hearts[i]; h.life -= dt; h.y += h.vy*dt; h.x += h.vx*dt; h.vy *= .98; if(h.life<=0) hearts.splice(i,1); }
+}
+function drawHearts(){ hearts.forEach(h => { g.globalAlpha = Math.min(1, h.life); g.drawImage(SPRC.heartR, Math.round(h.x-3), Math.round(h.y)); }); g.globalAlpha = 1; }
+
+/* --- data latar --- */
+const SKY = { pagi:['#8fc9f2','#ffd9b0'], siang:['#4aa8ec','#bfe6ff'], sore:['#6d5fb8','#ffa36b'], malam:['#141838','#34407a'] };
+const LAND = {
+  pagi:{far:'#a9a3c9', hill:'#7cb470', lake:'#9cc8e6', tree:'#4a8e52', grass:'#8cc27a'},
+  siang:{far:'#8fa6c9', hill:'#6fb36a', lake:'#5aa6d6', tree:'#3f8a4f', grass:'#7cc06a'},
+  sore:{far:'#8a6f9e', hill:'#8a9a55', lake:'#e9a07c', tree:'#5a6e3a', grass:'#9aa45e'},
+  malam:{far:'#2a3058', hill:'#1f3a3a', lake:'#2a3a6a', tree:'#16302a', grass:'#1d3a30'}
+};
+const WXMIX = { cerah:[null,0], berawan:['#aab4c0',.35], hujan:['#6f7a8a',.6], badai:['#3f4656',.75] };
+const stars = Array.from({length:26}, (_,i) => ({x:128+((i*53)%128), y:18+((i*37)%40), p:i*.7}));
+const clouds = Array.from({length:6}, (_,i) => ({x:120+i*26, y:22+((i*13)%26), w:14+((i*7)%12), sp:1.2+(i%3)*.5}));
+const rain = Array.from({length:120}, () => ({x:126+Math.random()*134, y:16+Math.random()*84, sp:70+Math.random()*50}));
+const drops = Array.from({length:7}, () => ({x:130+Math.random()*124, y:18+Math.random()*78, sp:2+Math.random()*4}));
+let flash = 0, nextBolt = 3, bolt = null;
+const GX = 127, GY = 17, GW = 130, GH = 82;
+
+function drawWindowView(t, dt, ph, wx){
+  g.save(); g.beginPath(); g.rect(GX, GY, GW, GH); g.clip();
+  const [wm, wt] = WXMIX[wx]; const night = ph==='malam';
+  const wcol = c => wm ? mix(c, night ? mix(wm,'#000000',.6) : wm, wt) : c;
+  // langit bertingkat
+  const [top, bot] = SKY[ph];
+  for(let y=0; y<GH; y++){ const tt = Math.floor((y/GH)*7)/6; R(GX, GY+y, GW, 1, wcol(mix(top, bot, tt))); }
+  // bintang
+  if(night && (wx==='cerah' || wx==='berawan')){
+    stars.forEach(s => { const on = Math.sin(t*2+s.p) > -.3; if(on){ R(s.x, s.y, 1, 1, wx==='berawan' ? '#8890b0' : '#fff6c8'); } });
+  }
+  // matahari / bulan
+  if(wx==='cerah' || wx==='berawan'){
+    if(night){ disc(160, 32, 6, '#fff3c4'); disc(163, 30, 5, wcol(mix(top,bot,.2))); }
+    else if(ph==='pagi'){ disc(150, 44, 7, '#fff1b8'); }
+    else if(ph==='siang'){ disc(222, 28, 7, '#fff8d6'); disc(222, 28, 5, '#fffbe8'); }
+    else { disc(238, 62, 9, '#ffb35c'); disc(238, 62, 6, '#ffd08a'); }
+  }
+  // gunung jauh, bukit, danau
+  const L = LAND[ph];
+  for(let x=GX; x<GX+GW; x++){
+    const fh = Math.round(62 + 7*Math.sin(x*0.07) + 4*Math.sin(x*0.19+1));
+    R(x, fh, 1, 88-fh, wcol(L.far));
+    if(fh < 64 && !night && wx!=='badai') R(x, fh, 1, 1, wcol(mix(L.far,'#ffffff',.35)));
+    const hh = Math.round(80 + 3*Math.sin(x*0.11+2));
+    R(x, hh, 1, 89-hh, wcol(L.hill));
+  }
+  R(GX, 88, GW, 6, wcol(L.lake));
+  for(let i=0;i<10;i++){ const sx = GX + ((i*29 + Math.floor(t*6)) % GW); R(sx, 89+(i%4), 3, 1, wcol(mix(L.lake,'#ffffff',night?.2:.45))); }
+  R(GX, 94, GW, 5, wcol(L.grass));
+  [140, 152, 171, 230, 243].forEach((tx,i) => { const ty = 80 + Math.round(3*Math.sin(tx*0.11+2)); R(tx, ty-5, 1, 2, wcol(L.tree)); R(tx-1, ty-3, 3, 2, wcol(L.tree)); R(tx-2, ty-1, 5, 2, wcol(L.tree)); });
+  // awan
+  const nC = wx==='cerah' ? 2 : wx==='berawan' ? 4 : 6;
+  const cc = { cerah:'#ffffff', berawan:'#eef1f5', hujan:'#9aa3b0', badai:'#5d6575' }[wx];
+  for(let i=0;i<nC;i++){
+    const c = clouds[i]; c.x += c.sp*dt*(wx==='badai'?3:1); if(c.x > GX+GW+10) c.x = GX - c.w - 10;
+    const col = night ? mix(cc,'#1a1f3a',.55) : (ph==='sore' ? mix(cc,'#ffb38a',.25) : cc);
+    const y = wx==='hujan'||wx==='badai' ? c.y-6 : c.y;
+    R(c.x, y, c.w, 4, col); R(c.x+3, y-3, c.w-8, 3, col); R(c.x+6, y-5, Math.max(4,c.w-14), 2, col); R(c.x-2, y+1, c.w+4, 2, col);
+    R(c.x, y+4, c.w, 1, mix(col,'#000000',.12));
+  }
+  // hujan
+  if(wx==='hujan' || wx==='badai'){
+    const n = wx==='badai' ? 120 : 70; g.fillStyle = night ? 'rgba(170,190,240,.55)' : 'rgba(225,235,255,.75)';
+    for(let i=0;i<n;i++){ const r = rain[i]; r.y += r.sp*dt; r.x -= r.sp*dt*.25; if(r.y > GY+GH){ r.y = GY - 4; r.x = 126+Math.random()*150; }
+      g.fillRect(Math.round(r.x), Math.round(r.y), 1, 3); }
+  }
+  // petir
+  if(wx==='badai'){
+    nextBolt -= dt;
+    if(nextBolt <= 0){ flash = .22; nextBolt = 3+Math.random()*6; let x = 150+Math.random()*90, y = GY; bolt = []; while(y < 80){ const nx = x + (Math.random()*8-4); bolt.push([x,y,nx,y+6]); x = nx; y += 6; } }
+    if(flash > 0){ g.fillStyle = `rgba(255,255,255,${flash*2})`; g.fillRect(GX,GY,GW,GH); if(bolt) bolt.forEach(([x,y,nx]) => { R(Math.min(x,nx), y, Math.abs(nx-x)+1, 1, '#fffbd0'); R(nx, y, 1, 6, '#fffbd0'); }); }
+  }
+  // embun di kaca
+  if(wx==='hujan' || wx==='badai'){ drops.forEach(d => { d.y += d.sp*dt; if(d.y > GY+GH){ d.y = GY; d.x = 130+Math.random()*124; } R(d.x, d.y, 1, 2, 'rgba(255,255,255,.6)'); }); }
+  // pantulan kaca
+  g.fillStyle = 'rgba(255,255,255,.12)'; for(let i=0;i<12;i++){ g.fillRect(GX+8+i, GY+20-i, 2, 1); g.fillRect(GX+70+i, GY+40-i, 2, 1); }
+  g.restore();
+}
+
+function drawRoom(t, dt){
+  const ph = currentPhase(), wx = currentWx(), night = ph==='malam';
+  // dinding
+  R(0,0,LW,152,'#f0dcc4');
+  for(let x=0; x<LW; x+=12) R(x,0,2,120,'#e8d0b5');
+  for(let y=6; y<118; y+=24) for(let x=6; x<LW; x+=24) R(x+((y/24|0)%2)*12, y, 2, 2, '#e4c9ad');
+  // panel bawah dinding
+  R(0,118,LW,32,'#d4b190'); R(0,118,LW,2,'#b98f6c'); R(0,121,LW,1,'#e7c9a8');
+  for(let x=10; x<LW; x+=36){ R(x,125,28,20,'#cba585'); R(x,125,28,1,'#b98f6c'); R(x,144,28,1,'#e1c3a2'); }
+  R(0,148,LW,4,'#8a5a3b');
+  // lantai kayu
+  R(0,152,LW,64,'#a8714a');
+  for(let y=152, row=0; y<LH; y+=8, row++){ R(0,y,LW,1,'#8d5c3b'); for(let x=(row%2)*20; x<LW; x+=40) R(x,y,1,8,'#8d5c3b'); R(0,y+1,LW,1,'#b67f56'); }
+  // tirai rel
+  R(98,5,188,2,'#5a3a2a'); R(96,4,3,4,'#5a3a2a'); R(285,4,3,4,'#5a3a2a');
+  // jendela
+  R(122,12,140,92,'#8a5a3b'); R(124,14,136,88,'#a8704a');
+  drawWindowView(t, dt, ph, wx);
+  R(191,17,2,82,'#a8704a'); R(127,57,130,2,'#a8704a'); R(191,17,1,82,'#8a5a3b'); R(127,58,130,1,'#8a5a3b');
+  R(116,104,152,5,'#9b6644'); R(116,104,152,1,'#c48a5e'); R(118,109,148,1,'#6e4630');
+  // pot kecil di ambang jendela
+  R(240,97,8,7,'#c9714a'); R(239,97,10,1,'#e08a62'); R(241,91,2,6,'#4f9a5a'); R(244,88,2,9,'#3d7f4a'); R(246,92,2,5,'#4f9a5a');
+  // tirai
+  [[104,1],[260,-1]].forEach(([cx,dir]) => {
+    for(let i=0;i<20;i++){ const fold = (i%5)<2; R(cx+i, 8, 1, 106 - (dir>0 ? 0 : 0), fold ? '#d9768f' : '#ee93a9'); }
+    R(cx, 8, 20, 2, '#c86580'); R(cx-1, 70, 22, 3, '#f7d26b'); R(cx-1, 73, 22, 1, '#c9a24a');
+    R(cx, 110, 20, 4, '#d9768f');
+  });
+  // lampu hias (fairy lights)
+  const LC = ['#ff7a8a','#ffd36e','#8fd6b8','#8ec5f0'];
+  for(let x=4; x<LW; x+=4){ if(x>96 && x<288) continue; const y = 3 + Math.round(3*Math.abs(Math.sin((x%96)/96*Math.PI))); R(x, y, 4, 1, '#6b5040'); }
+  const bulbs = []; for(let x=8, i=0; x<LW; x+=12, i++){ if(x>94 && x<290) continue; const y = 4 + Math.round(3*Math.abs(Math.sin((x%96)/96*Math.PI))); bulbs.push([x,y,LC[i%4],i]); R(x, y+1, 2, 2, LC[i%4]); }
+  // rak buku kiri
+  R(40,62,64,3,'#8a5a3b'); R(44,65,2,6,'#6e4630'); R(98,65,2,6,'#6e4630');
+  [['#d9768f',10],['#8ec5f0',12],['#f7d26b',9],['#8fd6b8',11],['#c3b1ee',12],['#e9813f',8]].forEach(([c,h],i) => { R(46+i*5, 62-h, 4, h, c); R(46+i*5, 62-h+2, 4, 1, 'rgba(255,255,255,.4)'); });
+  R(80,54,10,8,'#c9714a'); R(82,47,2,7,'#4f9a5a'); R(85,45,2,9,'#3d7f4a'); R(88,48,2,6,'#4f9a5a');
+  // bingkai foto dinding kanan
+  R(300,44,34,26,'#8a5a3b'); R(302,46,30,22,'#9cc9f0'); R(302,58,30,10,'#6fb36a'); R(308,50,10,8,'#8fa6c9'); R(312,47,4,3,'#8fa6c9'); R(326,48,3,3,'#fff1b8');
+  // jam dinding mini
+  disc(70, 92, 7, '#fff7ea'); R(70,87,1,5,'#3a2e4d'); R(70,92,4,1,'#3a2e4d'); R(63,92,1,1,'#8a5a3b'); R(77,92,1,1,'#8a5a3b'); R(70,85,1,1,'#8a5a3b'); R(70,99,1,1,'#8a5a3b');
+
+  // meja
+  R(148,128,144,5,'#9b6a45'); R(148,128,144,1,'#c08a5e'); R(148,133,144,2,'#6e4630');
+  R(152,135,4,48,'#7a4e33'); R(284,135,4,48,'#7a4e33');
+  R(246,135,38,14,'#8a5a3b'); R(248,137,34,10,'#9b6a45'); R(263,141,5,2,'#f7d26b');
+  // tanaman kecil & buku di meja
+  R(156,119,10,9,'#e08a62'); R(155,119,12,2,'#c9714a'); R(158,110,2,9,'#4f9a5a'); R(161,107,2,12,'#3d7f4a'); R(164,111,2,8,'#4f9a5a'); R(156,112,2,3,'#3d7f4a'); R(166,113,2,3,'#3d7f4a');
+  R(172,123,16,5,'#8ec5f0'); R(173,119,14,4,'#d9768f'); R(174,115,12,4,'#f7d26b');
+  // monitor
+  R(198,94,44,28,'#3a2e4d'); R(199,95,42,26,'#e8dcc4'); R(202,98,36,20,'#24304a');
+  drawScreen(t);
+  R(216,122,8,6,'#cbbfa6'); R(210,126,20,2,'#b8ab92');
+  R(188,125,20,3,'#e8dcc4'); R(188,125,20,1,'#fff'); for(let i=0;i<5;i++) R(190+i*4,126,2,1,'#b8ab92');
+  // mug
+  R(232,120,8,8,'#fff7ea'); R(232,120,8,1,'#d9768f'); R(240,122,2,4,'#fff7ea'); R(233,121,6,1,'#7a4e33');
+  if(Math.floor(t*2)%2===0){ R(234,115,1,3,'rgba(255,255,255,.7)'); R(237,113,1,3,'rgba(255,255,255,.7)'); } else { R(235,114,1,3,'rgba(255,255,255,.7)'); R(236,116,1,3,'rgba(255,255,255,.7)'); }
+  // lampu meja
+  const lampOn = night || ph==='sore' || wx==='hujan' || wx==='badai';
+  R(262,125,14,3,'#3a2e4d'); R(268,108,2,17,'#3a2e4d'); R(262,106,8,2,'#3a2e4d');
+  R(254,100,14,2,'#f28fa8'); R(253,102,16,3,'#f28fa8'); R(252,105,18,2,'#d9768f');
+  if(lampOn) R(256,107,10,1,'#fff3b0');
+  // tanaman besar
+  R(302,168,18,20,'#c9714a'); R(300,166,22,3,'#e08a62'); R(302,184,18,4,'#a85a3a');
+  [[311,150,9,'#4f9a5a'],[302,140,7,'#3d7f4a'],[320,138,7,'#4f9a5a'],[311,128,6,'#5fae68'],[298,155,6,'#5fae68'],[324,154,6,'#3d7f4a']].forEach(([x,y,r,c]) => disc(x,y,r,c));
+  R(310,140,2,26,'#2f6b3c'); R(304,150,8,1,'#2f6b3c'); R(312,146,8,1,'#2f6b3c');
+  // karpet
+  for(let y=187; y<=209; y++){ const k = (y-198)/11.5; const hw = Math.round(96*Math.sqrt(Math.max(0,1-k*k))); const edge = y===187||y===209||Math.abs(k)>.82; R(200-hw, y, hw*2, 1, edge ? '#8f6bb8' : ((y%4<2) ? '#c7a6e8' : '#b996e0')); }
+  for(let x=118; x<282; x+=10) R(x, 197, 4, 2, '#f7d26b');
+
+  // kelinci & partikel
+  bunnyUpdate(dt); heartsUpdate(dt);
+  drawBunny(t);
+
+  // pencahayaan
+  const tintA = { pagi:'rgba(255,200,150,.08)', siang:null, sore:'rgba(255,130,70,.15)', malam:'rgba(14,16,46,.55)' }[ph];
+  if(tintA){ g.fillStyle = tintA; g.fillRect(0,0,LW,LH); }
+  const wxT = { cerah:0, berawan:.06, hujan:.16, badai:.24 }[wx];
+  if(wxT && !night){ g.fillStyle = `rgba(40,50,80,${wxT})`; g.fillRect(0,0,LW,LH); }
+  g.globalCompositeOperation = 'lighter';
+  if(lampOn){ const la = night ? .07 : .035; [34,24,15].forEach(r => disc(261,116,r,`rgba(255,190,110,${la})`)); R(256,107,10,1,'#fff3b0'); }
+  if(night || wx==='badai' || wx==='hujan'){ [22,14].forEach(r => disc(220,108,r,'rgba(90,200,220,.06)')); }
+  if(night) bulbs.forEach(([x,y,c,i]) => { if(Math.sin(t*3+i) > -.5) disc(x+1, y+2, 3, c+'40'); });
+  if(flash > 0){ g.fillStyle = `rgba(200,210,255,${flash*.6})`; g.fillRect(0,0,LW,LH); flash -= dt; }
+  g.globalCompositeOperation = 'source-over';
+  drawHearts();
+}
+function drawScreen(t){
+  const x0 = 202, y0 = 98;
+  if(pomo.mode==='focus' && pomo.running){
+    R(x0,y0,36,20,'#3a1f2e');
+    R(x0+4,y0+5,6,6,'#e8524a'); R(x0+6,y0+3,2,2,'#4f9a5a');
+    const p = 1 - pomoLeft()/FOCUS; R(x0+13,y0+7,20,3,'#5a3a4a'); R(x0+13,y0+7,Math.round(20*p),3,'#ff8f8f');
+    R(x0+13,y0+12,12,1,'#ffb3b3');
+  } else if(pomo.mode==='break'){
+    R(x0,y0,36,20,'#1f3a33'); R(x0+6,y0+8,24,4,'#8fd6b8'); R(x0+10,y0+6,16,1,'#c9f0d9');
+  } else {
+    const off2 = Math.floor(t*3);
+    for(let i=0;i<5;i++){ const len = 6 + ((i*7 + off2*3) % 20); R(x0+3, y0+3+i*3, len, 1, ['#8ef0c8','#8ec5f0','#f7d26b','#f28fa8','#8ef0c8'][i]); }
+    if(Math.floor(t*2)%2) R(x0+3+((off2*3)%24), y0+16, 2, 1, '#ffffff');
+  }
+}
+
+let last = performance.now(), acc = 0;
+function frame(now){
+  const dt = Math.min(.1, (now-last)/1000); last = now; acc += dt;
+  if(acc >= 1/15){ // 15 fps — terasa retro & hemat baterai
+    drawRoom(now/1000, acc); acc = 0;
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(1,0,0,1,0,0);
+    const {scale, offX, offY, dpr} = view;
+    ctx.drawImage(off, -offX*dpr, -offY*dpr, LW*scale*dpr, LH*scale*dpr);
+  }
+  requestAnimationFrame(frame);
+}
+// klik kelinci
+function toLogical(e){ return { x:(e.clientX + view.offX)/view.scale, y:(e.clientY + view.offY)/view.scale }; }
+const hitBunny = p => Math.abs(p.x - bunny.x) < 12 && p.y > bunny.y - 20 && p.y < bunny.y + 4;
+cv.addEventListener('click', e => { if(hitBunny(toLogical(e))) bunnyJump(); });
+cv.addEventListener('pointermove', e => { cv.style.cursor = hitBunny(toLogical(e)) ? 'pointer' : 'default'; });
+window.PixelDesk = { bunny, bunnyJump, pomo, store };
+
+/* ================= MULAI ================= */
+renderClock(); renderCal(); renderTasks(); renderPomo(); renderJournal(); renderWx();
+WIDGETS.forEach(id => makeDraggable(document.getElementById(id)));
+notes.forEach(n => { const el = noteEl(n); $('#desk').appendChild(el); makeDraggable(el); });
+saveNotes();
+resizeCanvas();
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => layoutAll(false));
+layoutAll(false);
+requestAnimationFrame(frame);
+let lastDay = ymd(new Date());
+setInterval(() => {
+  renderClock();
+  if(pomo.running){ if(pomoLeft() <= 0) pomoSwitch(true); else renderPomo(); }
+  const today = ymd(new Date()); if(today !== lastDay){ lastDay = today; renderCal(); renderJournal(); }
+}, 1000);
+fetchWeather(); setInterval(fetchWeather, 15*60*1000);
+})();
+</script>
+</body>
+</html>
