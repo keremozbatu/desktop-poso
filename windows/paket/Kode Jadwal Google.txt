@@ -1,0 +1,31 @@
+/**
+ * Kamar Pixel — penghubung Google Calendar
+ * Cara pakai: lihat langkah di "BACA DULU.txt".
+ * Kode ini hanya MEMBACA kalender Anda (tidak mengubah apa pun) dan
+ * mengirim daftar jadwal 1 bulan ke belakang s.d. 3 bulan ke depan.
+ */
+function doGet() {
+  var tz = Session.getScriptTimeZone();
+  var start = new Date(); start.setDate(start.getDate() - 31); start.setHours(0, 0, 0, 0);
+  var end = new Date(); end.setDate(end.getDate() + 92);
+  var out = [];
+  CalendarApp.getAllCalendars().forEach(function (cal) {
+    // Lewati kalender tersembunyi dan kalender hari libur (sudah ada di widget).
+    if (cal.isHidden() || cal.getId().indexOf('#holiday@') !== -1) return;
+    cal.getEvents(start, end).forEach(function (ev) {
+      var title = ev.getTitle() || '(tanpa judul)';
+      if (ev.isAllDayEvent()) {
+        var d = ev.getAllDayStartDate(), last = ev.getAllDayEndDate(); // tanggal akhir tidak termasuk
+        for (var i = 0; d < last && i < 31; i++) {
+          out.push({ date: Utilities.formatDate(d, tz, 'yyyy-MM-dd'), time: '', title: title, cal: cal.getName() });
+          d = new Date(d.getTime() + 24 * 3600 * 1000);
+        }
+      } else {
+        out.push({ date: Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd'),
+                   time: Utilities.formatDate(ev.getStartTime(), tz, 'HH:mm'), title: title, cal: cal.getName() });
+      }
+    });
+  });
+  return ContentService.createTextOutput(JSON.stringify({ updated: new Date().toISOString(), events: out }))
+    .setMimeType(ContentService.MimeType.JSON);
+}

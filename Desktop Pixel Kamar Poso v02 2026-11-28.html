@@ -9,6 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap">
 <style>
+@font-face{font-family:'PixelifyLocal';src:url('fonts/PixelifySans.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'SilkscreenLocal';src:url('fonts/Silkscreen-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'SilkscreenLocal';src:url('fonts/Silkscreen-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
 /* Layout: kamar pixel memenuhi layar (canvas), widget kertas pixel mengambang di atasnya dan bisa digeser. */
 :root{
   --ink:#3a2e4d;        /* garis & teks */
@@ -23,8 +26,9 @@
   --cuti:#e9813f;       /* cuti bersama */
   --muted:#7b6d86;
   --drop:rgba(36,22,52,.38);
-  --f-display:'Silkscreen', 'Courier New', monospace;
-  --f-body:'Pixelify Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --f-display:'SilkscreenLocal','Silkscreen', 'Courier New', monospace;
+  --f-body:'PixelifyLocal','Pixelify Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --taskbar:0px;        /* ruang taskbar Windows, diisi otomatis saat terpasang */
   color-scheme: light;
 }
 *{box-sizing:border-box}
@@ -55,7 +59,7 @@ button{font-family:var(--f-body);font-size:14px;color:var(--ink);cursor:pointer}
 .ibtn svg{display:block}
 :focus-visible{outline:3px dashed var(--ink);outline-offset:2px}
 input[type=text],textarea,select{font-family:var(--f-body);font-size:15px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:5px 8px;width:100%}
-textarea{resize:none;display:block}
+textarea{resize:none;display:block;overflow:hidden}
 select{width:auto}
 .muted{color:var(--muted)}
 .lbl{font-family:var(--f-display);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -100,7 +104,7 @@ select{width:auto}
 /* Tugas */
 #w-tasks{--ww:330px;--hc:var(--mint)}
 .task-add{display:flex;gap:6px}
-.task-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.task-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .task{display:grid;grid-template-columns:1fr auto;grid-template-areas:"text del" "chip del";gap:6px 8px;align-items:center;background:#fff;border:2px solid var(--ink);padding:6px 6px 7px 8px}
 .task-text{grid-area:text;min-width:0;overflow-wrap:anywhere}
 .task .chip{grid-area:chip;justify-self:start}
@@ -115,7 +119,7 @@ select{width:auto}
 /* Sticky selesai & sticky note */
 #w-done{--ww:230px;--bg:#fff1a6;--hc:#ffe066;transform:rotate(1.2deg)}
 .note .w-box,#w-done .w-box{box-shadow:inset -4px -4px 0 rgba(0,0,0,.06)}
-.done-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.done-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .done-item{display:grid;grid-template-columns:1fr auto auto;gap:5px;align-items:center;font-size:14px;padding:3px 0;border-bottom:2px dotted rgba(58,46,77,.25)}
 .done-item span{text-decoration:line-through;text-decoration-thickness:2px;min-width:0;overflow-wrap:anywhere}
 .mini{font-size:12px;padding:2px 6px;background:#fff;border:2px solid var(--ink)}
@@ -162,16 +166,19 @@ select{width:auto}
 .book-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-top:3px solid var(--ink);background:var(--paper-2);flex-wrap:wrap}
 
 /* Dock & pengaturan */
-#dock{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;align-items:center;pointer-events:auto;
+#dock{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--taskbar) + env(safe-area-inset-bottom,0px));display:flex;gap:6px;align-items:center;pointer-events:auto;
   background:var(--paper);border:3px solid var(--ink);padding:5px 6px;filter:drop-shadow(4px 4px 0 var(--drop))}
 .badge{font-family:var(--f-display);font-size:9px;letter-spacing:.06em;background:var(--ink);color:var(--paper);padding:4px 6px}
-#settings{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));pointer-events:auto}
+#settings{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(64px + var(--taskbar) + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));pointer-events:auto}
 #settings .w-box{padding:0}
 .set-row{display:flex;gap:6px;align-items:center;margin:6px 0}
 .set-row label{min-width:62px;font-size:14px}
 .status{font-size:13px;margin-top:4px}
-#toast{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:14px;pointer-events:auto;max-width:calc(100vw - 32px)}
+#toast{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(66px + var(--taskbar) + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:14px;pointer-events:auto;max-width:calc(100vw - 32px)}
 #toast .btn{padding:2px 8px}
+.w.carry{filter:drop-shadow(9px 9px 0 var(--drop));outline:3px dashed var(--ink);outline-offset:3px}
+body.installed{--taskbar:52px}
+details summary{cursor:pointer;margin-top:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* Layar sempit: widget ditumpuk, bisa di-scroll */
@@ -314,13 +321,26 @@ body.stack .page.left{border-right:0;border-bottom:3px solid var(--ink)}
         <button class="btn primary" type="submit">Cari</button>
       </form>
       <div class="status muted" id="city-status"></div>
+      <div class="lbl" style="margin-top:12px">Jadwal Google Calendar</div>
+      <form class="set-row" id="gcal-form" autocomplete="off">
+        <label class="sr" for="gcal-input">Link jadwal Google</label>
+        <input type="text" id="gcal-input" placeholder="Tempel link …/exec">
+        <button class="btn primary" type="submit">Simpan</button>
+      </form>
+      <div class="status muted" id="gcal-status"></div>
       <div class="lbl" style="margin-top:12px">Uji tampilan jendela</div>
       <div class="set-row"><label for="ov-phase">Waktu</label>
         <select id="ov-phase"><option value="">Otomatis (jam)</option><option value="pagi">Pagi</option><option value="siang">Siang</option><option value="sore">Sore</option><option value="malam">Malam</option></select></div>
       <div class="set-row"><label for="ov-wx">Cuaca</label>
         <select id="ov-wx"><option value="">Otomatis (asli)</option><option value="cerah">Cerah</option><option value="berawan">Berawan</option><option value="hujan">Hujan</option><option value="badai">Badai</option></select></div>
       <div class="set-row" style="margin-top:12px"><button class="btn soft" id="btn-reset-pos">Atur ulang posisi widget</button></div>
-      <div class="status muted">Cuaca: Open-Meteo (gratis, tanpa API key).</div>
+      <details><summary class="lbl">Cadangan data</summary>
+        <div class="set-row"><button class="btn" id="bk-copy">Buat cadangan</button><button class="btn soft" id="bk-restore">Pulihkan</button></div>
+        <label class="sr" for="bk-text">Teks cadangan</label>
+        <textarea id="bk-text" rows="2" placeholder="Teks cadangan muncul di sini. Untuk memulihkan, tempel teks cadangan lalu klik Pulihkan." style="font-size:12px;overflow:auto"></textarea>
+        <div class="status muted" id="bk-status"></div>
+      </details>
+      <div class="status muted" style="margin-top:8px">Cuaca: Open-Meteo (gratis, tanpa API key).</div>
     </div>
   </div>
 </section>
@@ -406,8 +426,8 @@ const HOLI = {
 };
 
 /* ================= JADWAL KALENDER =================
-   Di Mac (Übersicht) daftar ini diisi otomatis dari Kalender Mac.
-   Di pratinjau dipakai contoh. Format: {date:'YYYY-MM-DD', time:'09:00', title:'...', example:true} */
+   Sumber: Google Calendar lewat Google Apps Script milik pengguna (link …/exec di Pengaturan).
+   Tanpa link: dipakai contoh. Format: {date:'YYYY-MM-DD', time:'09:00', title:'...', example:true} */
 function sampleEvents(){
   const t = new Date(); const add = (n, time, title) => { const d = new Date(t); d.setDate(d.getDate()+n); return {date:ymd(d), time, title, example:true}; };
   return [
@@ -419,7 +439,8 @@ function sampleEvents(){
     add(9,'09:00','Rapat evaluasi pola operasi waduk')
   ];
 }
-let EVENTS = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS : sampleEvents();
+let gcal = store.get('gcal', {url:'', events:null, updated:0, error:''});
+let EVENTS = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS : (gcal.events || sampleEvents());
 const eventsOn = key => EVENTS.filter(e => e.date === key).sort((a,b) => (a.time||'').localeCompare(b.time||''));
 
 /* ================= PIXEL SVG helper ================= */
@@ -534,6 +555,42 @@ $('#cal-prev').onclick = () => { calView.m--; if(calView.m<0){calView.m=11;calVi
 $('#cal-next').onclick = () => { calView.m++; if(calView.m>11){calView.m=0;calView.y++;} renderCal(); };
 $('#cal-today').onclick = () => { const d = new Date(); calView = {y:d.getFullYear(), m:d.getMonth()}; calSel = ymd(d); renderCal(); };
 
+/* ================= SINKRON GOOGLE CALENDAR ================= */
+const GCAL_RE = /^https:\/\/script\.google(usercontent)?\.com\/.+\/exec(\?.*)?$/;
+async function fetchGcal(){
+  if(!gcal.url) return;
+  try{
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
+    const r = await fetch(gcal.url + (gcal.url.includes('?') ? '&' : '?') + 't=' + Date.now(), {signal:ctl.signal}); clearTimeout(to);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    let j; try{ j = await r.json(); }catch(e){ throw new Error('akses'); }
+    if(!j || !Array.isArray(j.events)) throw new Error('format');
+    gcal.events = j.events.filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map(e => ({date:e.date, time:String(e.time||''), title:String(e.title||'(tanpa judul)'), cal:String(e.cal||'')}));
+    gcal.updated = Date.now(); gcal.error = '';
+  }catch(e){
+    gcal.error = e.message==='akses' ? 'Link terbuka, tapi isinya bukan data jadwal. Cek akses web app = "Siapa saja" (Anyone).' :
+                 e.message==='format' ? 'Data jadwal tidak dikenali. Pastikan kode Apps Script disalin utuh.' :
+                 'Jadwal belum bisa diambil (koneksi terputus atau link salah).';
+  }
+  store.set('gcal', gcal); applyEvents();
+}
+function applyEvents(){
+  EVENTS = Array.isArray(window.PIXELDESK_EVENTS) ? window.PIXELDESK_EVENTS : (gcal.url && gcal.events ? gcal.events : sampleEvents());
+  renderCal(); renderGcalStatus();
+}
+function renderGcalStatus(){
+  const st = $('#gcal-status'); if(!st) return;
+  if(!gcal.url){ st.textContent = 'Belum terhubung. Kalender memakai jadwal contoh.'; return; }
+  const t = gcal.updated ? new Date(gcal.updated) : null;
+  st.textContent = (gcal.error ? gcal.error + ' ' : '') + (t ? `Terakhir diperbarui ${pad(t.getHours())}:${pad(t.getMinutes())} · ${(gcal.events||[]).length} jadwal.` : (gcal.error ? '' : 'Mengambil jadwal…'));
+}
+$('#gcal-form').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('#gcal-input').value.trim();
+  if(!v){ gcal = {url:'', events:null, updated:0, error:''}; store.set('gcal', gcal); applyEvents(); return; }
+  if(!GCAL_RE.test(v)){ $('#gcal-status').textContent = 'Link harus berawalan https://script.google.com/ dan berakhiran /exec.'; return; }
+  gcal = {url:v, events:null, updated:0, error:''}; store.set('gcal', gcal); renderGcalStatus(); fetchGcal();
+});
+
 /* ================= TOAST + BATAL ================= */
 let toastTimer, undoFn = null;
 function toast(msg, undo){
@@ -542,6 +599,8 @@ function toast(msg, undo){
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; undoFn = null; }, 6000);
 }
 $('#toast-undo').onclick = () => { if(undoFn) undoFn(); undoFn = null; $('#toast').hidden = true; };
+
+function grow(t){ if(!t) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; const w = t.closest('.w'); if(w && w.offsetParent) clampWidget(w); }
 
 /* ================= TUGAS ================= */
 let tasks = store.get('tasks', null);
@@ -682,6 +741,7 @@ function renderJournal(){
   $('#j-q').textContent = QUESTIONS[dayOfYear(d) % QUESTIONS.length];
   if(document.activeElement !== $('#j-ans')) $('#j-ans').value = e.answer || '';
   if(document.activeElement !== $('#j-notes')) $('#j-notes').value = e.notes || '';
+  if(jOpen) requestAnimationFrame(() => { grow($('#j-ans')); grow($('#j-notes')); });
   document.querySelectorAll('.mood').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === e.mood)));
   const md = MOODS.find(m => m.k === e.mood); $('#j-mood-label').textContent = md ? md.n : 'Pilih satu.';
   const filled = Object.keys(journal).filter(k => { const x = journal[k]; return x && (x.mood || x.answer || x.notes); }).length;
@@ -691,8 +751,8 @@ function renderJournal(){
 }
 function jSave(field, val){ journal[jDay] = Object.assign({}, journal[jDay], {[field]:val}); store.set('journal', journal); }
 $('#j-moods').addEventListener('click', e => { const b = e.target.closest('.mood'); if(!b) return; const k = +b.dataset.k; jSave('mood', (journal[jDay]||{}).mood===k ? null : k); renderJournal(); });
-$('#j-ans').addEventListener('input', e => jSave('answer', e.target.value));
-$('#j-notes').addEventListener('input', e => jSave('notes', e.target.value));
+$('#j-ans').addEventListener('input', e => { jSave('answer', e.target.value); grow(e.target); });
+$('#j-notes').addEventListener('input', e => { jSave('notes', e.target.value); grow(e.target); });
 const shiftDay = n => { const d = parseYmd(jDay); d.setDate(d.getDate()+n); jDay = ymd(d); renderJournal(); };
 $('#j-prev').onclick = () => shiftDay(-1);
 $('#j-next').onclick = () => { if(jDay < ymd(new Date())) shiftDay(1); };
@@ -716,7 +776,7 @@ function noteEl(n){
       <span style="display:flex;gap:4px"><button class="ibtn" data-act="add" aria-label="Tambah sticky note" title="Tambah">+</button><button class="ibtn" data-act="del" aria-label="Hapus sticky note" title="Hapus">×</button></span></div>
     <div class="w-body" style="padding:6px 10px 10px"><label class="sr" for="ta-${n.id}">Isi sticky note</label><textarea id="ta-${n.id}" rows="5" placeholder="Tulis sesuatu…"></textarea></div></div>`;
   el.querySelector('textarea').value = n.text;
-  el.querySelector('textarea').addEventListener('input', e => { n.text = e.target.value; saveNotes(); });
+  el.querySelector('textarea').addEventListener('input', e => { n.text = e.target.value; saveNotes(); grow(e.target); });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b) return;
     if(b.dataset.c){ n.color = +b.dataset.c; saveNotes(); el.style.setProperty('--bg', NOTE_COLORS[n.color]); el.style.setProperty('--hc', shade(NOTE_COLORS[n.color])); }
@@ -729,7 +789,7 @@ function shade(hex){ const n = parseInt(hex.slice(1),16); const f = v => Math.ma
 function mountNote(n, near){
   const el = noteEl(n); $('#desk').appendChild(el); makeDraggable(el);
   const p = pos[el.id] || (near ? {x:near.offsetLeft+24, y:near.offsetTop+24} : defaultNotePos(notes.indexOf(n)));
-  placeWidget(el, p.x, p.y); bringFront(el); return el;
+  placeWidget(el, p.x, p.y); bringFront(el); grow(el.querySelector('textarea')); return el;
 }
 function addNote(near){
   const n = {id:uid(), text:'', color:(notes.length)%NOTE_COLORS.length}; notes.push(n); saveNotes();
@@ -744,12 +804,16 @@ $('#btn-note').onclick = () => addNote(null);
 
 /* ================= GESER WIDGET ================= */
 let pos = store.get('pos', {});
+// Terpasang di Lively: halaman dibuka dari alamat https://<kode>.localhost
+const INSTALLED = /\.localhost$/.test(location.hostname);
+const TASKBAR = INSTALLED ? 52 : 0;
+if(INSTALLED){ document.body.classList.add('installed'); $('#dock-badge').textContent = 'KAMAR PIXEL'; }
 let zTop = 10;
 const stackMode = () => window.innerWidth < 820;
 function bringFront(w){ w.style.zIndex = ++zTop; }
 function placeWidget(w, x, y){
   if(stackMode()) return;
-  const W = window.innerWidth, H = window.innerHeight, ww = w.offsetWidth, hh = w.offsetHeight;
+  const W = window.innerWidth, H = window.innerHeight - TASKBAR, ww = w.offsetWidth, hh = w.offsetHeight;
   w.style.left = clamp(x, 6, Math.max(6, W-ww-6))+'px';
   w.style.top = clamp(y, 6, Math.max(6, H-hh-6))+'px';
 }
@@ -759,13 +823,22 @@ function makeDraggable(w){
   const head = w.querySelector('.w-head');
   w.addEventListener('pointerdown', () => bringFront(w));
   head.addEventListener('pointerdown', e => {
-    if(stackMode() || e.button>0 || e.target.closest('button,input,textarea,select,a')) return;
+    if(stackMode() || e.button>0 || carrying || e.target.closest('button,input,textarea,select,a')) return;
     e.preventDefault();
-    const sx = e.clientX, sy = e.clientY, ox = w.offsetLeft, oy = w.offsetTop;
-    head.setPointerCapture(e.pointerId); w.classList.add('dragging');
-    const mv = ev => placeWidget(w, ox+ev.clientX-sx, oy+ev.clientY-sy);
-    const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up); w.classList.remove('dragging'); savePos(w); };
-    head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+    const sx = e.clientX, sy = e.clientY, ox = w.offsetLeft, oy = w.offsetTop; let moved = false, done = false;
+    w.classList.add('dragging');
+    // Dengar di seluruh dokumen (bukan hanya judul): Lively meneruskan gerakan mouse tanpa status tombol.
+    const mv = ev => { if(Math.abs(ev.clientX-sx) + Math.abs(ev.clientY-sy) > 4) moved = true; if(moved) placeWidget(w, ox+ev.clientX-sx, oy+ev.clientY-sy); };
+    const up = ev => {
+      if(done) return; done = true;
+      document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', up, true); document.removeEventListener('pointerdown', up, true);
+      w.classList.remove('dragging');
+      if(ev && ev.type === 'pointerdown'){ ev.preventDefault(); ev.stopPropagation(); }
+      if(moved) savePos(w); else startCarry(w, sx, sy, ox, oy);
+    };
+    document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+    setTimeout(() => { if(!done) document.addEventListener('pointerdown', up, true); }, 0); // bila "lepas" tidak pernah datang
   });
   head.addEventListener('keydown', e => {
     if(e.target !== head || stackMode()) return;
@@ -773,9 +846,20 @@ function makeDraggable(w){
     if(!mv) return; e.preventDefault(); placeWidget(w, w.offsetLeft+mv[0], w.offsetTop+mv[1]); savePos(w);
   });
 }
-function defaultNotePos(i){ const W = window.innerWidth, H = window.innerHeight; return {x:Math.min(360 + i*215, W-220), y:H-260+(i%2)*14}; }
+/* Mode angkat-taruh: klik judul sekali → widget ikut kursor → klik di mana saja untuk menaruh.
+   Cadangan bila "tarik" tidak didukung (mis. di wallpaper Lively). */
+let carrying = null;
+function startCarry(w, sx, sy, ox, oy){
+  carrying = w; w.classList.add('carry'); toast('Gerakkan kursor, lalu klik untuk menaruh widget.');
+  const mv = ev => placeWidget(w, ox+ev.clientX-sx, oy+ev.clientY-sy);
+  const drop = ev => { ev.preventDefault(); ev.stopPropagation(); document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerdown', drop, true);
+    w.classList.remove('carry'); savePos(w); setTimeout(() => { carrying = null; }, 0); $('#toast').hidden = true; };
+  document.addEventListener('pointermove', mv, true);
+  setTimeout(() => document.addEventListener('pointerdown', drop, true), 0);
+}
+function defaultNotePos(i){ const W = window.innerWidth, H = window.innerHeight - TASKBAR; return {x:Math.min(360 + i*215, W-220), y:H-260+(i%2)*14}; }
 function defaultLayout(){
-  const W = window.innerWidth, H = window.innerHeight, L = 24, R = W-24;
+  const W = window.innerWidth, H = window.innerHeight - TASKBAR, L = 24, R = W-24;
   const clock = $('#w-clock'), cal = $('#w-cal'), pom = $('#w-pomo'), tk = $('#w-tasks'), dn = $('#w-done'), jr = $('#w-journal');
   const p = {};
   p['w-clock'] = {x:L, y:20};
@@ -799,12 +883,29 @@ window.addEventListener('resize', () => { clearTimeout(layoutAll.t); layoutAll.t
 
 /* ================= PENGATURAN ================= */
 const setPanel = $('#settings');
-$('#btn-set').onclick = () => { setPanel.hidden = !setPanel.hidden; $('#btn-set').setAttribute('aria-expanded', String(!setPanel.hidden)); if(!setPanel.hidden){ $('#city-input').value = settings.city.name; renderWx(); } };
+$('#btn-set').onclick = () => { setPanel.hidden = !setPanel.hidden; $('#btn-set').setAttribute('aria-expanded', String(!setPanel.hidden)); if(!setPanel.hidden){ $('#city-input').value = settings.city.name; $('#gcal-input').value = gcal.url; renderWx(); renderGcalStatus(); } };
 $('#set-close').onclick = () => { setPanel.hidden = true; $('#btn-set').setAttribute('aria-expanded','false'); };
 $('#city-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#city-input').value.trim(); if(q) searchCity(q); });
 $('#ov-phase').value = settings.ovPhase; $('#ov-wx').value = settings.ovWx;
 $('#ov-phase').onchange = e => { settings.ovPhase = e.target.value; store.set('settings', settings); renderClock(); };
 $('#ov-wx').onchange = e => { settings.ovWx = e.target.value; store.set('settings', settings); renderWx(); };
+
+/* ================= CADANGAN DATA ================= */
+const BK_KEYS = ['settings','tasks','notes','journal','journalOpen','pomo','pos','gcal'];
+$('#bk-copy').onclick = async () => {
+  const data = {app:'kamar-pixel', v:2, at:new Date().toISOString()}; BK_KEYS.forEach(k => { data[k] = store.get(k, null); });
+  const txt = JSON.stringify(data); const ta = $('#bk-text'); ta.value = txt; ta.focus(); ta.select();
+  let ok = false; try{ await navigator.clipboard.writeText(txt); ok = true; }catch(e){}
+  $('#bk-status').textContent = ok ? 'Cadangan disalin. Tempel (Ctrl+V) ke Notepad lalu simpan.' : 'Teks cadangan sudah dipilih. Tekan Ctrl+C, lalu tempel ke Notepad.';
+};
+let bkArmed = false;
+$('#bk-restore').onclick = () => {
+  let data; try{ data = JSON.parse($('#bk-text').value); }catch(e){ $('#bk-status').textContent = 'Teks cadangan tidak valid. Tempel teks yang utuh.'; return; }
+  if(!data || data.app !== 'kamar-pixel'){ $('#bk-status').textContent = 'Ini bukan cadangan Kamar Pixel.'; return; }
+  if(!bkArmed){ bkArmed = true; $('#bk-restore').textContent = 'Yakin? Klik lagi'; $('#bk-status').textContent = 'Data sekarang akan diganti isi cadangan.'; return; }
+  BK_KEYS.forEach(k => { if(data[k] !== undefined && data[k] !== null) store.set(k, data[k]); });
+  location.reload();
+};
 
 /* ================= ADEGAN KAMAR (CANVAS PIXEL) ================= */
 const LW = 384, LH = 216;
@@ -1098,8 +1199,9 @@ WIDGETS.forEach(id => makeDraggable(document.getElementById(id)));
 notes.forEach(n => { const el = noteEl(n); $('#desk').appendChild(el); makeDraggable(el); });
 saveNotes();
 resizeCanvas();
-(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => layoutAll(false));
-layoutAll(false);
+const growAll = () => document.querySelectorAll('.note textarea').forEach(grow);
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { layoutAll(false); growAll(); });
+layoutAll(false); growAll();
 requestAnimationFrame(frame);
 let lastDay = ymd(new Date());
 setInterval(() => {
@@ -1108,6 +1210,7 @@ setInterval(() => {
   const today = ymd(new Date()); if(today !== lastDay){ lastDay = today; renderCal(); renderJournal(); }
 }, 1000);
 fetchWeather(); setInterval(fetchWeather, 15*60*1000);
+fetchGcal(); setInterval(fetchGcal, 15*60*1000);
 })();
 </script>
 </body>

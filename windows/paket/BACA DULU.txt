@@ -1,0 +1,45 @@
+KAMAR PIXEL POSO — CARA PASANG DI WINDOWS
+==========================================
+
+A. PASANG WALLPAPER (sekali saja)
+1. Buka Microsoft Store, cari "Lively Wallpaper", klik Get/Install. (Gratis)
+2. Buka Lively. Klik tombol "+" (Add Wallpaper) di kiri atas.
+3. Pilih file ZIP "Paket Kamar Pixel Poso ... .zip" (jangan diekstrak). Klik OK / Import.
+4. Klik gambar "Kamar Pixel Poso" di Library Lively, lalu pilih layar Anda.
+
+B. AKTIFKAN KLIK & KETIK (wajib)
+5. Di Lively: Settings (ikon roda gigi) > Wallpaper > "Wallpaper input" > pilih "Keyboard".
+   (Pilihan ini mengaktifkan klik + ketik. Lively otomatis menyembunyikan ikon desktop.)
+6. Ikon desktop bisa dimunculkan lagi kapan saja dengan mengembalikan pilihan ke "Mouse".
+7. Widget hanya menerima klik/ketikan saat DESKTOP aktif.
+   Tekan Win + D (atau klik area kosong desktop) dulu, baru klik widget.
+
+C. GESER WIDGET
+- Tarik bagian judul widget, ATAU
+- Klik judul sekali, gerakkan mouse, lalu klik lagi untuk menaruh.
+- Scroll mouse tidak bekerja di wallpaper; isi widget akan memanjang sendiri.
+
+D. HUBUNGKAN GOOGLE CALENDAR (opsional, ±5 menit)
+1. Buka https://script.google.com di browser (login akun Google yang punya kalender).
+2. Klik "New project" / "Proyek baru". Hapus semua teks di editor.
+3. Buka file "Kode Jadwal Google.txt" dengan Notepad, salin semuanya, tempel ke editor. Klik ikon Simpan.
+4. Klik "Deploy" > "New deployment". Ikon roda gigi > pilih "Web app".
+   - Execute as / Jalankan sebagai: Me (saya)
+   - Who has access / Siapa yang memiliki akses: Anyone (Siapa saja)
+   Klik Deploy.
+5. Google meminta izin: klik "Authorize access" > pilih akun > "Advanced" >
+   "Go to ... (unsafe)" > "Allow". (Ini kode Anda sendiri; hanya MEMBACA kalender.)
+6. Salin "Web app URL" (berakhiran /exec).
+7. Di desktop: tombol "Pengaturan" > kolom "Jadwal Google Calendar" > tempel link > Simpan.
+   Jadwal diperbarui otomatis tiap 15 menit.
+PENTING: siapa pun yang memegang link /exec bisa melihat judul jadwal Anda.
+Jangan bagikan link itu.
+
+E. DATA & CADANGAN
+- Semua isi (tugas, jurnal, sticky note, posisi) tersimpan otomatis di komputer ini.
+- Data terikat pada wallpaper yang terpasang. Kalau wallpaper dihapus lalu dipasang ulang,
+  data mulai kosong. Sebelum itu: Pengaturan > Cadangan data > Buat cadangan > Ctrl+C,
+  tempel ke Notepad, simpan. Untuk memulihkan: tempel teks itu > Pulihkan.
+
+F. KOTA CUACA
+- Default: Poso. Ganti di Pengaturan > Kota > Cari. Sumber cuaca: Open-Meteo.
