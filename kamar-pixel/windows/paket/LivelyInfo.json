@@ -1,0 +1,17 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Kamar Pixel Poso",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": null,
+  "Desc": "Kamar pixel art dengan kelinci dan widget kerja harian: jam, kalender libur Indonesia, tugas, pomodoro, jurnal, sticky note.",
+  "Author": "Kamar Pixel",
+  "License": "Font Pixelify Sans & Silkscreen: SIL OFL 1.1",
+  "Contact": null,
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": null,
+  "IsAbsolutePath": false,
+  "Id": null,
+  "Tags": ["pixel", "widget", "produktivitas"],
+  "Version": 2
+}
