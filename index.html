@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Hidrologi PLTA Poso</title>
+<link rel="icon" href="logo.svg">
+<style>
+:root{
+  --bg:#f4f4f2;--surface:#ffffff;--line:#dcdcdc;--grid:#ececec;
+  --text:#191919;--text2:#5f5f5f;--text3:#8a8a8a;
+  --s1:#257de0;--s2:#f47230;--ref:#8a8a8a;
+  --good:#0a7d22;--warn:#b26b00;--crit:#c62828;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
+button:hover{border-color:#b5b5b5}
+button.on{background:var(--text);color:#fff;border-color:var(--text)}
+select{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{height:40px;width:auto}
+.brand h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--text2);font-size:13px}
+.clock{margin-left:auto;text-align:right;color:var(--text2);font-size:13px;white-space:nowrap}
+.clock b{display:block;color:var(--text);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;align-items:center}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.live{border-color:#9fd3aa;color:var(--good)}
+.pill.snap{border-color:#f0c88a;color:var(--warn)}
+
+/* panel atur widget */
+.panel{position:fixed;right:24px;top:72px;z-index:30;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 30px rgba(0,0,0,.12);padding:14px 16px}
+.panel h3{margin:0 0 8px;font-size:15px}
+.panel label{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}
+.panel .row{display:flex;gap:8px;margin-top:10px}
+.panel p{margin:8px 0 0;color:var(--text2);font-size:12px}
+
+/* grid widget */
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;padding:18px 24px 8px;max-width:1920px;margin:0 auto}
+.w{grid-column:span 6;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-width:0}
+.w[data-span="4"]{grid-column:span 4}.w[data-span="6"]{grid-column:span 6}.w[data-span="8"]{grid-column:span 8}.w[data-span="12"]{grid-column:span 12}
+.w.dragging{opacity:.4}
+.w.drop-before{box-shadow:-4px 0 0 var(--s1)}
+.w.drop-after{box-shadow:4px 0 0 var(--s1)}
+.wh{display:flex;align-items:center;gap:8px;padding:10px 12px 0 8px}
+.grip{cursor:grab;color:var(--text3);padding:2px 4px;user-select:none;letter-spacing:-2px}
+.wh h2{margin:0;font-size:15px;font-weight:620;flex:1}
+.wtools{display:flex;gap:4px}
+.wtools button{padding:2px 8px;border-color:transparent;color:var(--text3)}
+.wtools button:hover{border-color:var(--line);color:var(--text)}
+.wb{padding:10px 16px 16px;position:relative;flex:1}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.ctl .sp{flex:1}
+.seg button{border-radius:0;margin-left:-1px;padding:4px 10px}
+.seg button:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.seg button:last-child{border-radius:0 7px 7px 0}
+.mut{color:var(--text2);font-size:12.5px}
+.empty{color:var(--text2);padding:30px 0;text-align:center}
+
+/* ringkasan */
+.lead{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.lead p{margin:0;font-size:16px;line-height:1.55;max-width:1150px}
+.status{flex:none;display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:13px;padding:5px 12px;border-radius:99px;border:1.5px solid}
+.status.good{color:var(--good);border-color:var(--good)}
+.status.warn{color:var(--warn);border-color:var(--warn)}
+.status.crit{color:var(--crit);border-color:var(--crit)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .l{color:var(--text2);font-size:12.5px}
+.kpi .v{font-size:30px;font-weight:620;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:2px}
+.kpi .v small{font-size:14px;font-weight:500;color:var(--text2);margin-left:4px}
+.kpi .s{color:var(--text2);font-size:12.5px;margin-top:2px}
+.qc{margin-top:12px;font-size:12.5px;color:var(--text2)}
+.qc b{color:var(--text)}
+.qc .bad{color:var(--warn)}
+
+/* chart */
+.chart{position:relative;width:100%}
+.chart svg{display:block;overflow:visible}
+.chart .grid{stroke:var(--grid);stroke-width:1}
+.chart .base{stroke:#c9c9c9;stroke-width:1}
+.chart .ax{fill:var(--text2);font-size:11.5px;font-variant-numeric:tabular-nums}
+.chart .ref{stroke:var(--ref);stroke-width:1;stroke-dasharray:4 4}
+.chart .reft{fill:var(--text2);font-size:11.5px}
+.chart .dl{fill:var(--text);font-size:12px;font-weight:600}
+.chart .guide{stroke:#9a9a9a;stroke-width:1}
+.chart .hit{fill:transparent;cursor:crosshair}
+.chart .bar-hit{fill:transparent;cursor:pointer}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:7px 10px;font-size:12.5px;white-space:nowrap;z-index:5}
+.tip b{display:block;margin-bottom:3px}
+.tip .r{display:flex;align-items:center;gap:6px}
+.tip .r span:last-child{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.sw.dash{height:0;border-top:2px dashed var(--ref);border-radius:0;width:12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--text2);margin-bottom:4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* gauge, peta, tabel */
+.gauge{display:flex;gap:16px;align-items:center}
+.gauge .facts{flex:1;display:grid;gap:10px}
+.fact .l{color:var(--text2);font-size:12.5px}
+.fact .v{font-size:20px;font-weight:620;font-variant-numeric:tabular-nums}
+.fact .v small{font-size:12.5px;font-weight:500;color:var(--text2)}
+.map svg{display:block;width:100%;height:auto}
+.map .st{cursor:pointer}
+.map .st text{font-size:12px;fill:var(--text)}
+.map .st .val{font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#ededed;font-weight:600;border-bottom:1px solid #cfcfcf}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--text2);font-size:12.5px}
+.simctl{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px;margin-bottom:8px}
+.simctl label{display:block;color:var(--text2);font-size:12.5px;margin-bottom:3px}
+.simctl input[type=range]{width:100%}
+.simout{display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 8px}
+footer{padding:6px 24px 22px;color:var(--text3);font-size:12px;max-width:1920px;margin:0 auto}
+@media (max-width:1180px){.w[data-span="4"],.w[data-span="6"],.w[data-span="8"]{grid-column:span 12}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media print{.top .actions,.wtools,.grip,.panel{display:none!important}body{background:#fff}.w{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="logo.svg" alt="Logo PLTA Poso">
+    <div><h1>Dashboard Hidrologi PLTA Poso</h1><div class="sub" id="sub">Danau Poso · memuat data…</div></div></div>
+  <div class="clock" id="clock"></div>
+  <div class="actions">
+    <span id="srcPill" class="pill">memuat…</span>
+    <button id="bRefresh" title="Ambil data terbaru">↻ Muat ulang</button>
+    <button id="bWidgets" title="Tampilkan / sembunyikan widget">▦ Atur widget</button>
+    <button id="bFull" title="Layar penuh (F11)">⛶ Layar penuh</button>
+  </div>
+</header>
+<div id="panel" class="panel" hidden>
+  <h3>Atur widget</h3>
+  <div id="panelList"></div>
+  <div class="row"><button id="bReset">Kembalikan tata letak awal</button><button id="bClose">Tutup</button></div>
+  <p>Geser widget lewat ⋮⋮ untuk pindah posisi, ↔ untuk ubah lebar. Tata letak tersimpan di browser ini.</p>
+</div>
+<main id="grid"></main>
+<footer id="foot"></footer>
+
+<script src="poso-model.js"></script>
+<script>
+(()=>{
+'use strict';
+/* ================= konstanta & helper ================= */
+const E=window.PosoEngine,S=window.POSO_STATIC,API=window.POSO_API,DAY=864e5;
+const C={s1:'#257de0',s2:'#f47230',ref:'#8a8a8a'};
+const MWL=E.MWL,FWL=E.FWL,QMIN=E.QMIN,QMAX=E.QMAX;
+const RAIN_K=0.962; // CH DAS Sheet ÷ Thiessen 5 stasiun CA (sama dengan HydrologyApp)
+const ST=[{k:'tentena',n:'Tentena',w:152.96,ca:1,lat:-1.766667,lon:120.637194},{k:'salukaia',n:'Salukaia',w:527.99,ca:1,lat:-1.864926,lon:120.529498},{k:'panjo',n:'Panjo',w:456.65,ca:1,lat:-2.004761,lon:120.596639},{k:'mayasari',n:'Mayasari',w:374.35,ca:1,lat:-2.147053,lon:120.735684},{k:'tindoli',n:'Tindoli',w:242.75,ca:1,lat:-1.990076,lon:120.689871},{k:'sulewana',n:'Sulewana',w:0,ca:0,lat:-1.664811,lon:120.655536},{k:'pandiri',n:'Pandiri',w:0,ca:0,lat:-1.516274,lon:120.754933}];
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const $=id=>document.getElementById(id);
+const T=s=>Date.parse(s+'T00:00:00Z'),iso=t=>new Date(t).toISOString().slice(0,10),addDays=(s,n)=>iso(T(s)+n*DAY);
+const fd=s=>{const d=new Date(T(s));return d.getUTCDate()+' '+BLN[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const fds=s=>{const d=new Date(typeof s==='number'?s:T(s));return d.getUTCDate()+' '+BLN[d.getUTCMonth()]};
+const fx=(v,d=1)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,d=1)=>v==null||isNaN(v)?'–':(v>0?'+':v<0?'−':'±')+fx(Math.abs(v),d);
+const avg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=E.makeCurve(S.curveH,S.curveS);
+const todayWita=()=>iso(Date.now()+8*36e5);
+const dim=k=>new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7),0)).getUTCDate();
+// faktor energi dari RAE: MWh per (m³/s × 1 hari) → ±37 MWh
+const KE=avg(Object.entries(S.rae).map(([k,v])=>v[1]*1000/(v[0]*dim(k))));
+const M3_PER_KWH=86400/(KE*1000);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ================= state ================= */
+const sel={range:90,station:'das',day:1,Q:null,n:10,src:'om'};
+let D=null; // data turunan
+
+/* ================= data ================= */
+function fromSnapshot(){
+  const s=S.snapshot,t0=T(s.start),tN=T(s.novStart),rows=[];
+  s.tma.forEach((h,k)=>{const t=t0+k*DAY;let q=null,i=null;
+    if(t<tN)q=s.qAll[k]??null;else{const j=Math.round((t-tN)/DAY);q=s.q[j]??null;i=s.i[j]??null}
+    rows.push({t:iso(t),tma:h,q,i,ch:null})});
+  rows.forEach((r,k)=>{if(r.i==null&&k&&r.q!=null&&r.tma!=null&&rows[k-1].tma!=null)r.i=r.q+(cv.h2s(r.tma)-cv.h2s(rows[k-1].tma))/86400});
+  return{rows,qc:[],mode:'snapshot'};
+}
+async function loadObs(){
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+    const r=await fetch(API+'&t='+Date.now(),{signal:ctl.signal,cache:'no-store'});clearTimeout(to);
+    if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+    if(!j.data||!j.data.length)throw new Error('data kosong');
+    return{rows:j.data,qc:j.qc||[],mode:'live',meta:j.meta};
+  }catch(e){const s=fromSnapshot();s.err=String(e.message||e);return s}
+}
+// Open-Meteo per jam → total 07:00–07:00 WITA (jam T = hujan 1 jam sebelum T)
+function omDays(time,prec){const sum={},n={};
+  for(let k=0;k<time.length;k++){const v=prec[k];if(v==null)continue;const t=time[k],jam=+t.slice(11,13);
+    const key=jam>=8?t.slice(0,10):addDays(t.slice(0,10),-1);sum[key]=(sum[key]||0)+v;n[key]=(n[key]||0)+1}
+  return Object.keys(sum).filter(k=>n[k]===24).sort().map(k=>({date:k,rain:Math.round(sum[k]*10)/10}))}
+async function loadRain(){
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+ST.map(s=>s.lat).join(',')+'&longitude='+ST.map(s=>s.lon).join(',')+'&hourly=precipitation&timezone=Asia%2FMakassar&past_days=1&forecast_days=16';
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+    const r=await fetch(url,{signal:ctl.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);
+    let j=await r.json();if(!Array.isArray(j))j=[j];
+    const st={};ST.forEach((s,i)=>{const d=j[i];st[s.k]=d&&d.hourly?omDays(d.hourly.time,d.hourly.precipitation):[]});
+    return{ok:true,st,at:new Date()};
+  }catch(e){return{ok:false,err:String(e.message||e)}}
+}
+function thiessen(vals){let s=0,w=0;ST.forEach((st,i)=>{if(st.ca&&vals[i]!=null&&!isNaN(vals[i])){s+=st.w*vals[i];w+=st.w}});return w?s/w:NaN}
+
+function derive(obs,rain){
+  const rows=obs.rows.filter(r=>r.tma!=null),last=rows[rows.length-1];
+  const q7=avg(rows.slice(-7).map(r=>r.q)),i7=avg(rows.slice(-7).map(r=>r.i));
+  const r7=rows.find(r=>r.t===addDays(last.t,-7)),r1=rows.find(r=>r.t===addDays(last.t,-1));
+  const rainExtra={};obs.rows.forEach(r=>{if(r.ch!=null)rainExtra[r.t]=r.ch});
+  let dates=[],das={};
+  if(rain.ok){dates=[...new Set(Object.values(rain.st).flatMap(a=>a.map(d=>d.date)))].sort();
+    dates.forEach(dt=>{const v=ST.map(s=>{const x=rain.st[s.k].find(d=>d.date===dt);return x?x.rain:NaN});const a=thiessen(v);if(!isNaN(a))das[dt]=Math.round(a*10)/10})}
+  const base=E.forecastDaily({st:S,rainExtra,rainF:{},startDate:last.t,h0:last.tma,O:q7,nMax:0});
+  const bias=isNaN(i7)?0:clamp(i7-base.iModel7,-40,40);
+  return{obs,rain,rows,last,q7,i7,d7:r7?(last.tma-r7.tma)*100:NaN,i1:r1?r1.i:NaN,rainExtra,dates,das,bias};
+}
+function forecast(Q,n,src){
+  const {last,rainExtra,das,bias}=D,rainF={};
+  if(src==='om')Object.keys(das).forEach(dt=>{rainF[addDays(dt,1)]=das[dt]*RAIN_K});
+  else for(let k=1;k<=n;k++){const t=addDays(last.t,k);rainF[t]=src==='nol'?0:S.climP[new Date(T(t)).getUTCMonth()]/1.05}
+  return E.forecastDaily({st:S,rainExtra,rainF,startDate:last.t,h0:last.tma,O:Q,nMax:n,bias});
+}
+function status(h){
+  if(h<MWL)return{c:'crit',i:'✕',t:'Di bawah MWL'};
+  if(h>FWL)return{c:'crit',i:'✕',t:'Di atas FWL'};
+  if(h<MWL+0.3)return{c:'warn',i:'▲',t:'Mendekati MWL'};
+  if(h>FWL-0.1)return{c:'warn',i:'▲',t:'Mendekati FWL'};
+  return{c:'good',i:'●',t:'Normal'};
+}
+function qcLocal(){
+  const out=[],today=todayWita(),{obs,last}=D;
+  const lag=Math.round((T(today)-T(last.t))/DAY);
+  if(lag>1)out.push('data elevasi terakhir '+fd(last.t)+' ('+lag+' hari lalu)');
+  const w=obs.rows.filter(r=>T(r.t)>T(last.t)-30*DAY);
+  const nT=w.filter(r=>r.tma==null).length,nQ=w.filter(r=>r.q==null).length,nI=w.filter(r=>r.i==null).length;
+  if(nT)out.push(nT+' hari elevasi kosong');if(nQ)out.push(nQ+' hari outflow kosong');if(nI)out.push(nI+' hari inflow kosong');
+  w.forEach((r,k)=>{if(r.tma!=null&&(r.tma<505||r.tma>515))out.push('elevasi janggal '+fx(r.tma,3)+' m ('+fds(r.t)+')');
+    if(r.q!=null&&(r.q<0||r.q>QMAX*1.5))out.push('outflow janggal '+fx(r.q,1)+' m³/s ('+fds(r.t)+')');
+    const p=w[k-1];if(p&&p.tma!=null&&r.tma!=null&&Math.abs(r.tma-p.tma)>0.2)out.push('lompatan elevasi '+sg((r.tma-p.tma)*100,0)+' cm ('+fds(r.t)+')')});
+  (obs.qc||[]).forEach(x=>out.push(esc(x.kolom)+': '+esc(x.temuan)));
+  return out;
+}
+
+/* ================= chart: garis ================= */
+function nice(a,b,n=5){const span=(b-a)||1,s0=span/n,mag=10**Math.floor(Math.log10(s0)),f=s0/mag,step=(f<1.5?1:f<3?2:f<7?5:10)*mag;
+  const lo=Math.floor(a/step+1e-9)*step,hi=Math.ceil(b/step-1e-9)*step,t=[];for(let v=lo;v<=hi+step/2;v+=step)t.push(+v.toFixed(10));return{lo,hi,t,step}}
+function legendHTML(series){return series.length<2?'':'<div class="legend">'+series.map(s=>`<span><i class="sw${s.dash?' dash':''}" style="${s.dash?'':'background:'+s.color}"></i>${esc(s.name)}</span>`).join('')+'</div>'}
+function lineChart(el,o){
+  const W=Math.max(300,el.clientWidth),H=o.h||260,m={l:54,r:o.r??92,t:12,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const ser=o.series.map(s=>({...s,pts:s.pts.filter(p=>p[1]!=null&&!isNaN(p[1]))}));
+  const all=ser.flatMap(s=>s.pts);if(!all.length){el.innerHTML='<p class="empty">Tidak ada data</p>';return}
+  let t0=Math.min(...all.map(p=>p[0])),t1=Math.max(...all.map(p=>p[0]));if(t1===t0)t1=t0+DAY;
+  let y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));
+  (o.refs||[]).forEach(r=>{if(r.force){y0=Math.min(y0,r.v);y1=Math.max(y1,r.v)}});
+  const pad=(y1-y0)*0.06||0.1;const k=nice(o.zero?Math.min(0,y0):y0-pad,y1+pad,5);
+  const X=t=>m.l+(t-t0)/(t1-t0)*iw,Y=v=>m.t+ih-(v-k.lo)/(k.hi-k.lo)*ih;
+  let g='';
+  k.t.forEach(v=>{g+=`<line class="grid" x1="${m.l}" x2="${m.l+iw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${fx(v,o.dec??1)}</text>`});
+  g+=`<line class="base" x1="${m.l}" x2="${m.l+iw}" y1="${m.t+ih}" y2="${m.t+ih}"/>`;
+  const nd=(t1-t0)/DAY,nx=Math.max(2,Math.floor(iw/95)),stp=Math.max(1,Math.ceil(nd/nx));
+  for(let t=t0;t<=t1+1;t+=stp*DAY)g+=`<text class="ax" x="${X(t)}" y="${H-8}" text-anchor="middle">${fds(t)}</text>`;
+  (o.refs||[]).forEach(r=>{if(r.v<k.lo||r.v>k.hi)return;g+=`<line class="ref" x1="${m.l}" x2="${m.l+iw}" y1="${Y(r.v)}" y2="${Y(r.v)}"/><text class="reft" x="${m.l+iw+6}" y="${Y(r.v)+4}">${esc(r.label)}</text>`});
+  ser.forEach(s=>{let d='',prev=null;s.pts.forEach(p=>{d+=(prev!=null&&p[0]-prev<=1.5*DAY?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);prev=p[0]});
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.dash?' stroke-dasharray="5 4"':''}/>`;
+    if(s.pts.length===1)g+=`<circle cx="${X(s.pts[0][0])}" cy="${Y(s.pts[0][1])}" r="4" fill="${s.color}"/>`});
+  // label langsung di ujung garis (≤4 seri), digeser agar tidak bertumpuk
+  if(ser.length<=4&&o.r!==0){const lab=ser.filter(s=>s.pts.length&&!s.noLabel).map(s=>{const p=s.pts[s.pts.length-1];return{s,x:X(p[0]),y:Y(p[1]),v:p[1]}}).sort((a,b)=>a.y-b.y);
+    for(let i=1;i<lab.length;i++)if(lab[i].y-lab[i-1].y<14)lab[i].y=lab[i-1].y+14;
+    lab.forEach(l=>{g+=`<text class="dl" x="${l.x+7}" y="${l.y+4}">${esc(l.s.short||l.s.name)} ${fx(l.v,o.dec??1)}</text>`})}
+  g+=`<line class="guide" id="gd" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" visibility="hidden"/>`;
+  ser.forEach((s,i)=>{g+=`<circle id="gc${i}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="2" visibility="hidden"/>`});
+  g+=`<rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}"/>`;
+  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="${esc(o.label||'')}">${g}</svg><div class="tip" hidden></div>`;
+  const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),gd=svg.querySelector('#gd');
+  const times=[...new Set(all.map(p=>p[0]))].sort((a,b)=>a-b),maps=ser.map(s=>new Map(s.pts.map(p=>[p[0],p[1]])));
+  const hide=()=>{tip.hidden=true;gd.setAttribute('visibility','hidden');ser.forEach((_,i)=>svg.querySelector('#gc'+i).setAttribute('visibility','hidden'))};
+  svg.querySelector('.hit').addEventListener('mousemove',ev=>{
+    const bx=svg.getBoundingClientRect(),x=ev.clientX-bx.left,t=t0+(x-m.l)/iw*(t1-t0);
+    let lo=0,hi=times.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(times[mid]<t)lo=mid;else hi=mid}
+    const tt=Math.abs(times[lo]-t)<Math.abs(times[hi]-t)?times[lo]:times[hi],px=X(tt);
+    gd.setAttribute('x1',px);gd.setAttribute('x2',px);gd.setAttribute('visibility','visible');
+    let rowsH='';ser.forEach((s,i)=>{const v=maps[i].get(tt),c=svg.querySelector('#gc'+i);
+      if(v==null){c.setAttribute('visibility','hidden');return}c.setAttribute('cx',px);c.setAttribute('cy',Y(v));c.setAttribute('visibility','visible');
+      rowsH+=`<div class="r"><i class="sw${s.dash?' dash':''}" style="${s.dash?'':'background:'+s.color}"></i><span>${esc(s.name)}</span><span>${fx(v,o.dec??1)} ${o.unit||''}</span></div>`});
+    tip.innerHTML=`<b>${fd(iso(tt))}</b>${rowsH}`;tip.hidden=false;
+    const tw=tip.offsetWidth;tip.style.left=(px+12+tw>W?px-12-tw:px+12)+'px';tip.style.top=(m.t+4)+'px'});
+  svg.querySelector('.hit').addEventListener('mouseleave',hide);
+}
+/* ================= chart: batang ================= */
+function barTop(x,y,w,h,r){r=Math.min(r,w/2,h);if(h<=0)return'';return`M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`}
+function barChart(el,o){
+  const W=Math.max(300,el.clientWidth),H=o.h||240,m={l:46,r:12,t:16,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const n=o.cats.length,vals=o.series.flatMap(s=>s.vals.filter(v=>v!=null));if(!n||!vals.length){el.innerHTML='<p class="empty">Tidak ada data</p>';return}
+  const k=nice(0,Math.max(o.minMax||0,...vals),4),Y=v=>m.t+ih-v/(k.hi||1)*ih,cw=iw/n,ns=o.series.length,gap=2;
+  const bw=Math.max(3,Math.min(46,(cw*0.72-(ns-1)*gap)/ns));
+  let g='';k.t.forEach(v=>{g+=`<line class="grid" x1="${m.l}" x2="${m.l+iw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${fx(v,o.dec??0)}</text>`});
+  const every=Math.max(1,Math.ceil(n/(iw/52)));
+  o.cats.forEach((c,i)=>{const cx=m.l+cw*i+cw/2,gx=cx-(ns*bw+(ns-1)*gap)/2;
+    if(i===o.hi)g+=`<rect x="${m.l+cw*i+1}" y="${m.t}" width="${cw-2}" height="${ih}" fill="#f1f1f1" rx="4"/>`;
+    o.series.forEach((s,j)=>{const v=s.vals[i];if(v==null||v<=0)return;g+=`<path d="${barTop(gx+j*(bw+gap),Y(v),bw,m.t+ih-Y(v),4)}" fill="${s.color}"/>`});
+    if(i%every===0)g+=`<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle">${esc(c)}</text>`});
+  g+=`<line class="base" x1="${m.l}" x2="${m.l+iw}" y1="${m.t+ih}" y2="${m.t+ih}"/>`;
+  if(o.labelMax&&ns===1){const v=o.series[0].vals,mx=Math.max(...v.filter(x=>x!=null));const i=v.indexOf(mx);if(mx>0)g+=`<text class="dl" x="${m.l+cw*i+cw/2}" y="${Y(mx)-5}" text-anchor="middle">${fx(mx,o.dec??0)}</text>`}
+  o.cats.forEach((c,i)=>{g+=`<rect class="bar-hit" data-i="${i}" x="${m.l+cw*i}" y="${m.t}" width="${cw}" height="${ih}"/>`});
+  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="${esc(o.label||'')}">${g}</svg><div class="tip" hidden></div>`;
+  const svg=el.querySelector('svg'),tip=el.querySelector('.tip');
+  svg.querySelectorAll('.bar-hit').forEach(r=>{const i=+r.dataset.i;
+    r.addEventListener('mouseenter',()=>{tip.innerHTML=`<b>${esc(o.tipTitle?o.tipTitle(i):o.cats[i])}</b>`+o.series.map(s=>`<div class="r"><i class="sw" style="background:${s.color}"></i><span>${esc(s.name)}</span><span>${s.vals[i]==null?'–':fx(s.vals[i],o.dec??0)} ${o.unit||''}</span></div>`).join('');
+      tip.hidden=false;const px=m.l+cw*i+cw/2,tw=tip.offsetWidth;tip.style.left=(px+tw+14>W?px-tw-10:px+10)+'px';tip.style.top=m.t+'px'});
+    r.addEventListener('mouseleave',()=>tip.hidden=true);
+    if(o.onClick)r.addEventListener('click',()=>o.onClick(i))});
+}
+
+/* ================= widget ================= */
+const WIDGETS=[
+  {id:'ringkasan',title:'Ringkasan hari ini',span:12,render:wRingkasan},
+  {id:'elevasi',title:'Elevasi Danau Poso',span:8,render:wElevasi},
+  {id:'volume',title:'Cadangan air efektif',span:4,render:wVolume},
+  {id:'aliran',title:'Inflow vs outflow',span:8,render:wAliran},
+  {id:'peta',title:'Stasiun hujan (ARR)',span:4,render:wPeta},
+  {id:'hujan',title:'Prakiraan hujan 16 hari',span:6,render:wHujan},
+  {id:'simulasi',title:'Simulasi elevasi: coba atur outflow',span:6,render:wSimulasi},
+  {id:'rae',title:'Outflow rencana RAE vs aktual',span:12,render:wRae},
+];
+const LKEY='desktop-poso-layout-v1';
+let layout=store.get(LKEY,null);
+function defLayout(){return{order:WIDGETS.map(w=>w.id),span:Object.fromEntries(WIDGETS.map(w=>[w.id,w.span])),hidden:{}}}
+if(!layout||!Array.isArray(layout.order))layout=defLayout();
+WIDGETS.forEach(w=>{if(!layout.order.includes(w.id))layout.order.push(w.id);if(!layout.span[w.id])layout.span[w.id]=w.span});
+const saveLayout=()=>store.set(LKEY,layout);
+const W=id=>WIDGETS.find(w=>w.id===id);
+
+function buildGrid(){
+  const g=$('grid');g.innerHTML='';
+  layout.order.forEach(id=>{const w=W(id);if(!w||layout.hidden[id])return;
+    const s=document.createElement('section');s.className='w';s.dataset.id=id;s.dataset.span=layout.span[id];
+    s.innerHTML=`<div class="wh"><span class="grip" title="Geser untuk pindah posisi">⋮⋮</span><h2>${esc(w.title)}</h2><div class="wtools"><button class="bs" title="Ubah lebar">↔</button><button class="bx" title="Sembunyikan">×</button></div></div><div class="wb" id="w-${id}"></div>`;
+    g.appendChild(s);
+    const grip=s.querySelector('.grip');
+    grip.addEventListener('mousedown',()=>s.draggable=true);
+    s.addEventListener('dragstart',e=>{s.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id)});
+    s.addEventListener('dragend',()=>{s.draggable=false;s.classList.remove('dragging');document.querySelectorAll('.drop-before,.drop-after').forEach(x=>x.classList.remove('drop-before','drop-after'))});
+    s.addEventListener('dragover',e=>{e.preventDefault();const b=s.getBoundingClientRect(),after=e.clientX>b.left+b.width/2;s.classList.toggle('drop-after',after);s.classList.toggle('drop-before',!after)});
+    s.addEventListener('dragleave',()=>s.classList.remove('drop-before','drop-after'));
+    s.addEventListener('drop',e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain');if(!from||from===id)return;
+      const after=s.classList.contains('drop-after');layout.order=layout.order.filter(x=>x!==from);
+      const at=layout.order.indexOf(id)+(after?1:0);layout.order.splice(at,0,from);saveLayout();buildGrid();renderAll()});
+    s.querySelector('.bs').onclick=()=>{const L=[4,6,8,12],c=L.indexOf(+layout.span[id]);layout.span[id]=L[(c+1)%L.length];s.dataset.span=layout.span[id];saveLayout();renderOne(id)};
+    s.querySelector('.bx').onclick=()=>{layout.hidden[id]=true;saveLayout();buildGrid();renderAll();buildPanel()};
+  });
+}
+function buildPanel(){
+  $('panelList').innerHTML=WIDGETS.map(w=>`<label><input type="checkbox" data-id="${w.id}"${layout.hidden[w.id]?'':' checked'}> ${esc(w.title)}</label>`).join('');
+  $('panelList').querySelectorAll('input').forEach(c=>c.onchange=()=>{if(c.checked)delete layout.hidden[c.dataset.id];else layout.hidden[c.dataset.id]=true;saveLayout();buildGrid();renderAll()});
+}
+function renderOne(id){const el=$('w-'+id);if(!el)return;if(!D){el.innerHTML='<p class="empty">Memuat data…</p>';return}
+  try{W(id).render(el)}catch(e){console.error(e);el.innerHTML='<p class="empty">Gagal menampilkan: '+esc(e.message)+'</p>'}}
+function renderAll(){layout.order.forEach(id=>{if(!layout.hidden[id])renderOne(id)})}
+
+/* ---------- 1. ringkasan ---------- */
+function wRingkasan(el){
+  const {last,q7,i7,d7,i1}=D,st=status(last.tma);
+  const src=D.rain.ok?'om':'clim',fc=forecast(q7,10,src),ds=fc.days.filter(d=>d.t>last.t),end=ds[ds.length-1];
+  const m=last.t.slice(0,7),rae=S.rae[m];
+  const trend=isNaN(d7)?'':(Math.abs(d7)<1?'relatif tetap':d7>0?'naik '+fx(d7,0)+' cm':'turun '+fx(-d7,0)+' cm')+' dalam 7 hari';
+  const fcTxt=end?` Bila outflow tetap ${fx(q7,0)} m³/s, elevasi diperkirakan <b>${fx(end.H,2)} m</b> pada ${fd(end.t)} (${sg((end.H-last.tma)*100,0)} cm; hujan ${src==='om'?'Open-Meteo':'rata-rata bulanan'}).`:'';
+  const bal=i7-q7,balTxt=isNaN(bal)?'':Math.abs(bal)<1?'Air masuk dan keluar seimbang (rata-rata 7 hari).':bal>=0?`Air masuk lebih besar dari air keluar (${sg(bal,1)} m³/s), danau cenderung naik.`:`Air keluar lebih besar dari air masuk (${sg(bal,1)} m³/s), danau cenderung turun.`;
+  const issues=qcLocal();
+  el.innerHTML=`<div class="lead"><span class="status ${st.c}">${st.i} ${st.t}</span><p>Elevasi Danau Poso <b>${fx(last.tma,2)} m dpl</b> (${fd(last.t)}), ${last.tma>=MWL?fx(last.tma-MWL,2)+' m di atas MWL dan '+fx(FWL-last.tma,2)+' m di bawah FWL':'<b>'+fx(MWL-last.tma,2)+' m di bawah MWL</b>'}, ${trend}. ${balTxt}${fcTxt}</p></div>
+  <div class="kpis">
+   <div class="kpi"><div class="l">Elevasi danau</div><div class="v">${fx(last.tma,2)}<small>m dpl</small></div><div class="s">7 hari: ${sg(d7,0)} cm · batas ${fx(MWL,1)}–${fx(FWL,1)} m</div></div>
+   <div class="kpi"><div class="l">Inflow rata-rata 7 hari</div><div class="v">${fx(i7,1)}<small>m³/s</small></div><div class="s">Hari terakhir: ${fx(last.i,1)} m³/s</div></div>
+   <div class="kpi"><div class="l">Outflow rata-rata 7 hari</div><div class="v">${fx(q7,1)}<small>m³/s</small></div><div class="s">Rencana RAE ${rae?BLN[+m.slice(5)-1]+': '+fx(rae[0],1)+' m³/s':'bulan ini: –'}</div></div>
+   <div class="kpi"><div class="l">Energi setara outflow</div><div class="v">${fx(q7*KE/1000,2)}<small>GWh/hari</small></div><div class="s">Rencana RAE ${rae?fx(rae[1],0)+' GWh/bulan':'–'}</div></div>
+  </div>
+  <div class="qc"><b>Cek data:</b> ${issues.length?'<span class="bad">'+issues.slice(0,6).join(' · ')+(issues.length>6?' · +'+(issues.length-6)+' temuan lain':'')+'</span>':'tidak ada temuan (30 hari terakhir: data lengkap, rentang wajar).'}</div>`;
+}
+/* ---------- 2. elevasi ---------- */
+function rangeRows(){const {rows,last}=D;return sel.range==='all'?rows:rows.filter(r=>T(r.t)>T(last.t)-sel.range*DAY)}
+function rangeCtl(){return `<div class="seg">${[[30,'30 hari'],[90,'90 hari'],[180,'6 bulan'],[365,'1 tahun'],['all','Semua']].map(([v,l])=>`<button data-r="${v}" class="${String(sel.range)===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
+function bindRange(el){el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{sel.range=b.dataset.r==='all'?'all':+b.dataset.r;renderOne('elevasi');renderOne('aliran')})}
+function wElevasi(el){
+  const rr=rangeRows(),lo=Math.min(...rr.map(r=>r.tma)),hi=Math.max(...rr.map(r=>r.tma));
+  el.innerHTML=`<div class="ctl">${rangeCtl()}<span class="sp"></span><span class="mut">Terendah ${fx(lo,2)} · tertinggi ${fx(hi,2)} m dpl</span></div><div class="chart"></div><div class="mut">Garis putus-putus = batas operasi. Arahkan kursor ke grafik untuk melihat nilai harian.</div>`;
+  bindRange(el);
+  lineChart(el.querySelector('.chart'),{label:'Elevasi Danau Poso',unit:'m',dec:2,h:300,
+    series:[{name:'Elevasi',short:'',color:C.s1,pts:rr.map(r=>[T(r.t),r.tma])}],
+    refs:[{v:FWL,label:'FWL '+fx(FWL,1),force:sel.range==='all'||sel.range>=180},{v:MWL,label:'MWL '+fx(MWL,1),force:true}]});
+}
+/* ---------- 3. volume ---------- */
+function wVolume(el){
+  const {last,q7}=D,h=last.tma,sMWL=cv.h2s(MWL),sFWL=cv.h2s(FWL),vol=Math.max(0,cv.h2s(h)-sMWL),cap=sFWL-sMWL,pct=vol/cap*100;
+  const def=Math.max(0,sMWL-cv.h2s(h)),gh=Math.max(0,vol/M3_PER_KWH/1e6),days=q7>0?vol/(q7*86400):NaN;
+  const Hs=250,lo=Math.min(MWL-0.5,h-0.3),hi=FWL+0.3,Y=v=>12+(hi-v)/(hi-lo)*(Hs-24),st=status(h);
+  const svg=`<svg width="140" height="${Hs}" role="img" aria-label="Muka air terhadap batas operasi">
+    <rect x="50" y="${Y(hi)}" width="44" height="${Y(lo)-Y(hi)}" rx="6" fill="#f3f3f3" stroke="#d0d0d0"/>
+    <path d="${barTop(50,Y(clamp(h,lo,hi)),44,Y(lo)-Y(clamp(h,lo,hi)),4)}" fill="${C.s1}" opacity=".85"/>
+    <line x1="44" x2="100" y1="${Y(FWL)}" y2="${Y(FWL)}" stroke="#555" stroke-dasharray="4 3"/><text x="104" y="${Y(FWL)+4}" font-size="11.5" fill="#5f5f5f">FWL</text>
+    <line x1="44" x2="100" y1="${Y(MWL)}" y2="${Y(MWL)}" stroke="#555" stroke-dasharray="4 3"/><text x="104" y="${Y(MWL)+4}" font-size="11.5" fill="#5f5f5f">MWL</text>
+    <text x="44" y="${Y(clamp(h,lo,hi))+4}" font-size="12" font-weight="650" text-anchor="end" fill="#191919">${fx(h,2)}</text></svg>`;
+  el.innerHTML=`<div class="gauge">${svg}<div class="facts">
+    <div class="fact"><div class="l">Status muka air</div><div class="v"><span class="status ${st.c}">${st.i} ${st.t}</span></div></div>
+    ${h>=MWL?`<div class="fact"><div class="l">Volume di atas MWL</div><div class="v">${fx(vol/1e6,0)} <small>juta m³ · ${fx(pct,0)}% kapasitas efektif</small></div></div>
+    <div class="fact"><div class="l">Setara energi</div><div class="v">±${fx(gh,0)} <small>GWh</small></div></div>
+    <div class="fact"><div class="l">Cukup untuk</div><div class="v">±${fx(days,0)} <small>hari pada outflow ${fx(q7,0)} m³/s tanpa inflow</small></div></div>`
+    :`<div class="fact"><div class="l">Kekurangan untuk kembali ke MWL</div><div class="v">${fx(def/1e6,0)} <small>juta m³ (${fx((MWL-h)*100,0)} cm)</small></div></div>
+    <div class="fact"><div class="l">Setara energi</div><div class="v">±${fx(def/M3_PER_KWH/1e6,0)} <small>GWh</small></div></div>
+    <div class="fact"><div class="l">Agar kembali ke MWL dalam 30 hari</div><div class="v">+${fx(def/(30*86400),0)} <small>m³/s inflow di atas outflow</small></div></div>`}
+  </div></div><p class="mut" style="margin:8px 0 0">Kapasitas efektif MWL–FWL ${fx(cap/1e6,0)} juta m³ (lengkung kapasitas model). Energi memakai faktor RAE ±${fx(M3_PER_KWH,2)} m³/kWh.</p>`;
+}
+/* ---------- 4. aliran ---------- */
+function wAliran(el){
+  const rr=rangeRows(),plan=rr.map(r=>{const p=S.rae[r.t.slice(0,7)];return[T(r.t),p?p[0]:null]});
+  const series=[{name:'Inflow',color:C.s1,pts:rr.map(r=>[T(r.t),r.i])},{name:'Outflow',color:C.s2,pts:rr.map(r=>[T(r.t),r.q])},{name:'Outflow rencana RAE',short:'RAE',color:C.ref,dash:1,pts:plan}];
+  el.innerHTML=`<div class="ctl">${rangeCtl()}<span class="sp"></span><span class="mut">Rata-rata periode: inflow ${fx(avg(rr.map(r=>r.i)),1)} · outflow ${fx(avg(rr.map(r=>r.q)),1)} m³/s</span></div>${legendHTML(series)}<div class="chart"></div>`;
+  bindRange(el);
+  lineChart(el.querySelector('.chart'),{label:'Inflow dan outflow Danau Poso',unit:'m³/s',dec:1,h:280,zero:true,series});
+}
+/* ---------- 5. peta stasiun ---------- */
+function dayDate(){return D.dates[clamp(sel.day,0,D.dates.length-1)]}
+function rainAt(k,dt){if(k==='das')return D.das[dt];const x=(D.rain.st[k]||[]).find(d=>d.date===dt);return x?x.rain:null}
+function wPeta(el){
+  if(!D.rain.ok){el.innerHTML='<p class="empty">Hujan Open-Meteo tidak bisa diambil ('+esc(D.rain.err)+').</p>';return}
+  const dt=dayDate(),Wd=380,Hd=330,lat0=-2.2,lat1=-1.47,lon0=120.48,lon1=120.80;
+  const sx=v=>20+(v-lon0)/(lon1-lon0)*(Wd-110),sy=v=>14+(lat1-v)/(lat1-lat0)*(Hd-28);
+  const mx=Math.max(10,...ST.map(s=>rainAt(s.k,dt)||0));
+  let g='';ST.forEach(s=>{const v=rainAt(s.k,dt),r=5+Math.sqrt((v||0)/mx)*14,on=sel.station===s.k;
+    g+=`<g class="st" data-k="${s.k}" tabindex="0"><circle cx="${sx(s.lon)}" cy="${sy(s.lat)}" r="${r}" fill="${s.ca?C.s1:'#fff'}" fill-opacity="${s.ca?.75:1}" stroke="${on?'#191919':s.ca?'#fff':'#8a8a8a'}" stroke-width="${on?3:s.ca?2:1.5}"/>
+    <text x="${sx(s.lon)+r+5}" y="${sy(s.lat)-1}">${esc(s.n)}${s.ca?'':' (hilir)'}</text><text class="val" x="${sx(s.lon)+r+5}" y="${sy(s.lat)+13}">${v==null?'–':fx(v,1)+' mm'}</text></g>`});
+  el.innerHTML=`<div class="ctl"><span class="mut">Hujan ${fd(dt)} (07–07 WITA)</span><span class="sp"></span><button data-k="das" class="${sel.station==='das'?'on':''}">Rata-rata DAS: ${fx(D.das[dt],1)} mm</button></div>
+  <div class="map"><svg viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="Posisi stasiun hujan">${g}</svg></div>
+  <p class="mut" style="margin:4px 0 0">Posisi relatif (bukan peta). Ukuran lingkaran = besar hujan. Klik stasiun untuk melihat grafiknya; pilih tanggal di widget prakiraan hujan.</p>`;
+  el.querySelectorAll('[data-k]').forEach(n=>{const f=()=>{sel.station=n.dataset.k;renderOne('peta');renderOne('hujan')};n.addEventListener('click',f);n.addEventListener('keydown',e=>{if(e.key==='Enter')f()})});
+}
+/* ---------- 6. hujan ---------- */
+function wHujan(el){
+  if(!D.rain.ok){el.innerHTML='<p class="empty">Hujan Open-Meteo tidak bisa diambil ('+esc(D.rain.err)+'). Coba ↻ Muat ulang.</p>';return}
+  const dts=D.dates,vals=dts.map(dt=>rainAt(sel.station,dt)),name=sel.station==='das'?'Rata-rata DAS (Thiessen 5 stasiun)':ST.find(s=>s.k===sel.station).n;
+  const today=todayWita(),i0=Math.max(0,dts.indexOf(today));const sum=(a,b)=>vals.slice(a,b).reduce((x,y)=>x+(y||0),0);
+  el.innerHTML=`<div class="ctl"><select id="hSel">${[['das','Rata-rata DAS']].concat(ST.map(s=>[s.k,s.n+(s.ca?'':' (hilir)')])).map(([k,n])=>`<option value="${k}"${sel.station===k?' selected':''}>${n}</option>`).join('')}</select><span class="sp"></span><span class="mut">Total 7 hari ${fx(sum(i0,i0+7),0)} mm · 16 hari ${fx(sum(i0,i0+16),0)} mm</span></div><div class="chart"></div>
+  <p class="mut" style="margin:4px 0 0">${esc(name)} · Open-Meteo, periode 07:00–07:00 WITA, diambil ${D.rain.at.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}. Klik batang untuk pilih tanggal di peta. Hari ke-8 dst. makin tidak pasti.</p>`;
+  el.querySelector('#hSel').onchange=e=>{sel.station=e.target.value;renderOne('hujan');renderOne('peta')};
+  barChart(el.querySelector('.chart'),{label:'Prakiraan hujan harian',unit:'mm',dec:1,h:240,minMax:10,hi:clamp(sel.day,0,dts.length-1),labelMax:true,
+    cats:dts.map(fds),tipTitle:i=>fd(dts[i])+(dts[i]<today?' (kemarin)':dts[i]===today?' (hari ini)':''),
+    series:[{name:'Hujan',color:C.s1,vals}],onClick:i=>{sel.day=i;renderOne('hujan');renderOne('peta')}});
+}
+/* ---------- 7. simulasi ---------- */
+function wSimulasi(el){
+  const {last,q7,rows}=D;if(sel.Q==null)sel.Q=Math.round(q7);if(!D.rain.ok&&sel.src==='om')sel.src='clim';
+  el.innerHTML=`<div class="simctl">
+    <div><label>Outflow: <b id="qv">${sel.Q}</b> m³/s <span class="mut">(7 hari terakhir ${fx(q7,1)})</span></label><input id="sQ" type="range" min="${Math.ceil(QMIN)}" max="${Math.floor(QMAX)}" step="1" value="${sel.Q}"></div>
+    <div><label>Lama</label><select id="sN">${[3,5,7,10,14].map(n=>`<option${n===sel.n?' selected':''}>${n}</option>`).join('')}</select> hari</div>
+    <div><label>Sumber hujan</label><select id="sS"><option value="om"${sel.src==='om'?' selected':''}${D.rain.ok?'':' disabled'}>Open-Meteo</option><option value="clim"${sel.src==='clim'?' selected':''}>Rata-rata bulanan</option><option value="nol"${sel.src==='nol'?' selected':''}>Tanpa hujan</option></select></div>
+  </div><div class="simout" id="sOut"></div><div class="legend"><span><i class="sw" style="background:${C.ref}"></i>Observasi</span><span><i class="sw" style="background:${C.s1}"></i>Prakiraan</span></div><div class="chart"></div><details><summary>Lihat tabel harian</summary><div id="sTbl"></div></details>`;
+  const run=()=>{
+    const fc=forecast(sel.Q,sel.n,sel.src),ds=fc.days.filter(d=>d.t>last.t),end=ds[ds.length-1];
+    if(!end){$('sOut').innerHTML='<span class="mut">Belum ada data hujan untuk periode ini.</span>';el.querySelector('.chart').innerHTML='';$('sTbl').innerHTML='';return}
+    const st=status(end.H),dH=(end.H-last.tma)*100,en=sel.Q*KE*ds.length/1000,minH=Math.min(...ds.map(d=>d.H));
+    $('sOut').innerHTML=`<div class="fact"><div class="l">Elevasi ${fd(end.t)}</div><div class="v">${fx(end.H,2)} <small>m (${sg(dH,0)} cm)</small></div></div>
+      <div class="fact"><div class="l">Status akhir</div><div class="v"><span class="status ${st.c}">${st.i} ${st.t}</span></div></div>
+      <div class="fact"><div class="l">Energi setara ${ds.length} hari</div><div class="v">${fx(en,1)} <small>GWh</small></div></div>
+      <div class="fact"><div class="l">Inflow rata-rata model</div><div class="v">${fx(avg(ds.map(d=>d.I)),0)} <small>m³/s</small></div></div>`;
+    const hist=rows.slice(-21).map(r=>[T(r.t),r.tma]);
+    lineChart(el.querySelector('.chart'),{label:'Simulasi elevasi',unit:'m',dec:2,h:230,r:70,
+      series:[{name:'Observasi',short:'',color:C.ref,pts:hist,noLabel:1},{name:'Prakiraan',short:'',color:C.s1,pts:[[T(last.t),last.tma]].concat(ds.map(d=>[T(d.t),d.H]))}],
+      refs:[{v:FWL,label:'FWL'},{v:MWL,label:'MWL',force:minH<MWL+0.4}]});
+    let h=last.tma;$('sTbl').innerHTML='<table><thead><tr><th>Tanggal 07:00</th><th>Hujan DAS (mm)</th><th>Inflow (m³/s)</th><th>Outflow (m³/s)</th><th>Elevasi (m)</th><th>Naik/turun (cm)</th></tr></thead><tbody>'+
+      ds.map(d=>{const x=(d.H-h)*100;h=d.H;return`<tr><td>${fd(d.t)}${d.src==='clim'?' *':''}</td><td>${fx(d.p/(d.src==='fc'?RAIN_K:1),1)}</td><td>${fx(d.I,1)}</td><td>${fx(sel.Q,0)}</td><td>${fx(d.H,3)}</td><td>${sg(x,1)}</td></tr>`}).join('')+'</tbody></table><p class="mut">* hujan rata-rata bulanan (tidak ada prakiraan). Model hujan–limpasan Danau Poso (poso-model.js) dengan koreksi bias inflow 7 hari terakhir.</p>';
+  };
+  $('sQ').oninput=e=>{sel.Q=+e.target.value;$('qv').textContent=sel.Q;run()};
+  $('sN').onchange=e=>{sel.n=+e.target.value;run()};
+  $('sS').onchange=e=>{sel.src=e.target.value;run()};
+  run();
+}
+/* ---------- 8. RAE ---------- */
+function wRae(el){
+  const y=D.last.t.slice(0,4),months=Object.keys(S.rae).filter(k=>k.startsWith(y)).sort();
+  const act=months.map(m=>{const v=D.obs.rows.filter(r=>r.t.startsWith(m)&&r.q!=null).map(r=>r.q);return v.length?avg(v):null});
+  const nAct=months.map(m=>D.obs.rows.filter(r=>r.t.startsWith(m)&&r.q!=null).length);
+  const plan=months.map(m=>S.rae[m][0]);
+  const series=[{name:'Rencana RAE',color:C.ref,vals:plan},{name:'Aktual (rata-rata)',color:C.s2,vals:act}];
+  el.innerHTML=`${legendHTML(series)}<div class="chart"></div><details><summary>Lihat tabel ${y}</summary><table><thead><tr><th>Bulan</th><th>Outflow rencana (m³/s)</th><th>Outflow aktual (m³/s)</th><th>Selisih (m³/s)</th><th>Energi rencana (GWh)</th><th>Energi setara aktual (GWh)</th><th>Hari data</th></tr></thead><tbody>${months.map((m,i)=>`<tr><td>${BLN[+m.slice(5)-1]} ${y}</td><td>${fx(plan[i],1)}</td><td>${fx(act[i],1)}</td><td>${act[i]==null?'–':sg(act[i]-plan[i],1)}</td><td>${fx(S.rae[m][1],0)}</td><td>${act[i]==null?'–':fx(act[i]*KE*nAct[i]/1000,1)}</td><td>${nAct[i]}/${dim(m)}</td></tr>`).join('')}</tbody></table><p class="mut">Energi setara aktual = outflow aktual × hari data × faktor RAE (${fx(KE,1)} MWh per m³/s·hari), bukan produksi meter. Bulan berjalan dihitung sampai data terakhir.</p></details>`;
+  barChart(el.querySelector('.chart'),{label:'Outflow rencana vs aktual per bulan',unit:'m³/s',dec:1,h:230,cats:months.map(m=>BLN[+m.slice(5)-1]),tipTitle:i=>BLN[+months[i].slice(5)-1]+' '+y+(nAct[i]<dim(months[i])&&nAct[i]?' ('+nAct[i]+' hari data)':''),series});
+}
+
+/* ================= jalan ================= */
+async function loadAll(){
+  $('srcPill').textContent='memuat…';$('srcPill').className='pill';
+  const [obs,rain]=await Promise.all([loadObs(),loadRain()]);
+  D=derive(obs,rain);
+  if(D.dates.length){const i=D.dates.indexOf(todayWita());sel.day=i>=0?i:0}
+  const live=obs.mode==='live';
+  $('srcPill').textContent=live?'● Data langsung Sheet':'▲ Data cadangan (offline)';$('srcPill').className='pill '+(live?'live':'snap');
+  $('srcPill').title=live?'Sheet "00. Input Data Hidrologi"':'Gagal ambil Sheet: '+(obs.err||'')+'. Memakai snapshot di poso-model.js.';
+  $('sub').textContent='Danau Poso · data elevasi s.d. '+fd(D.last.t)+(rain.ok?' · hujan Open-Meteo':' · hujan prakiraan tidak tersedia');
+  $('foot').innerHTML=`Sumber: Sheet "00. Input Data Hidrologi" (Apps Script)${live&&obs.meta&&obs.meta.dibuat?', diambil '+esc(String(obs.meta.dibuat).replace('T',' ')):''} · hujan prakiraan <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · model hujan–limpasan Danau Poso (sama dengan HydrologyApp). Pembaruan otomatis tiap 15 menit.`;
+  renderAll();
+}
+function tick(){const f=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Makassar',hour:'2-digit',minute:'2-digit'}).format(new Date()),
+  d=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Makassar',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+  $('clock').innerHTML=`<b>${f} WITA</b>${d}`}
+$('bRefresh').onclick=loadAll;
+$('bWidgets').onclick=()=>{buildPanel();$('panel').hidden=!$('panel').hidden};
+$('bClose').onclick=()=>$('panel').hidden=true;
+$('bReset').onclick=()=>{layout=defLayout();saveLayout();buildGrid();buildPanel();renderAll()};
+$('bFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderAll,200)});
+tick();setInterval(tick,20000);
+buildGrid();renderAll();loadAll();setInterval(loadAll,15*60*1000);
+})();
+</script>
+</body>
+</html>
