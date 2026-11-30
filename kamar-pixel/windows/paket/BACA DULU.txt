@@ -64,3 +64,7 @@ F. DATA & CADANGAN
 
 G. KOTA CUACA
 - Default: Poso. Ganti di Pengaturan > Kota > Cari. Sumber cuaca: Open-Meteo.
+
+H. TAMPILAN
+- Pengaturan > Tema: "Netral (kalem)" (bawaan, warna lembut & terang) atau "Ceria (warna-warni)".
+- Pengaturan > Huruf: "Jelas (mudah dibaca)" (bawaan) atau "Pixel (retro)".
